@@ -4,6 +4,14 @@
 
 ### Added
 
+- Add deterministic golden signed transaction envelope vectors (`bindings/upto-session/test-vectors/signed-envelopes.v1.json`) with offline synthetic testnet keys, Rust and TypeScript XDR/signature verifiers, and focused field-level compatibility diffs (#322).
+  Compatibility: additive test vectors and verification tooling; contract interfaces and deployed contracts are unchanged.
+  Migration: none.
+
+- Add authorization footprint resource budgets measuring `SorobanAuthorizationEntry` entry counts, invocation depth, XDR byte size, and canonical authorization shapes separately for account and contract authorization paths across all public mutations (`artifacts/resource-usage/auth-footprint.json`, `artifacts/resource-usage/auth-footprint.md`, `artifacts/resource-usage/auth-footprint-thresholds.json`) (#323).
+  Compatibility: additive resource budget artifacts and CI regression gates; contract interfaces are unchanged.
+  Migration: none.
+
 - Add read-only deployment account and network preflight command (`scripts/testnet/preflight-testnet.mjs`) reporting configuration, network, funding, and artifact readiness before build or deployment.
   Compatibility: additive deployment tooling; deployed contracts unchanged.
   Migration: none.

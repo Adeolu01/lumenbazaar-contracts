@@ -12,11 +12,9 @@
 //   implements nor relies on.
 
 use super::*;
-use super::authorization_harness::auth_entry_with_expiration;
 use crate::storage::{DataKey, DEFAULT_TTL_THRESHOLD, TTL_EXTENSION_AMOUNT};
 use crate::validation::{MAX_ADMIN_ROTATION_DURATION_LEDGERS, MAX_SESSION_DURATION_LEDGERS};
 use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
-use soroban_sdk::testutils::{MockAuth, MockAuthInvoke};
 
 /// Ledger at which an entry written at ledger 0 has exactly `DEFAULT_TTL_THRESHOLD` ledgers left.
 const AT_THRESHOLD: u32 = TTL_EXTENSION_AMOUNT - DEFAULT_TTL_THRESHOLD;
@@ -80,7 +78,6 @@ impl Harness {
             &expires_at_ledger,
             &BytesN::from_array(&self.env, &[7; 32]),
             &self.next_key(),
-            &unique_idempotency_key(&self.env),
         )
     }
 
@@ -95,6 +92,18 @@ impl Harness {
     fn instance_ttl(&self) -> u32 {
         self.env
             .as_contract(&self.contract_id, || self.env.storage().instance().get_ttl())
+    }
+
+    fn persistent_ttl(&self, key: &DataKey) -> u32 {
+        self.env.as_contract(&self.contract_id, || {
+            self.env.storage().persistent().get_ttl(key)
+        })
+    }
+
+    fn remove_persistent(&self, key: &DataKey) {
+        self.env.as_contract(&self.contract_id, || {
+            self.env.storage().persistent().remove(key);
+        });
     }
 
     fn session_ttl(&self, id: &BytesN<32>) -> u32 {
@@ -194,11 +203,6 @@ fn instance_ttl_extension_boundary_is_exact_for_config_changes() {
     // Exactly at the threshold: the same call extends to the full amount.
     harness.ledger(AT_THRESHOLD);
     assert_eq!(harness.instance_ttl(), DEFAULT_TTL_THRESHOLD);
-    client.set_asset_max_session_amount(&harness.asset, &CAP);
-    assert_eq!(harness.instance_ttl(), TTL_EXTENSION_AMOUNT);
-    assert_eq!(
-        client.get_asset_max_session_amount(&harness.asset),
-        CAP
     client.set_asset_max_session_amount(&harness.asset, &(CAP * 2));
     assert_eq!(harness.instance_ttl(), TTL_EXTENSION_AMOUNT);
     assert_eq!(
@@ -522,7 +526,6 @@ fn lapsed_instance_config_fails_closed_for_admin_and_new_sessions_only() {
             &SESSION_EXPIRY,
             &BytesN::from_array(&harness.env, &[9; 32]),
             &harness.next_key(),
-            &unique_idempotency_key(&harness.env),
         ),
         Err(Ok(ContractError::NotInitialized))
     );
@@ -590,7 +593,6 @@ fn creation_and_rotation_expiry_windows_have_exact_bounds() {
             &expires_at_ledger,
             &hash,
             &harness.next_key(),
-            &unique_idempotency_key(&harness.env),
         )
     };
 

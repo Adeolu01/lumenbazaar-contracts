@@ -1,7 +1,12 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  assertNoSecretMaterial,
+  assertSupportedTestnetPassphrase,
+  verifySignedEnvelopeVectors,
+} from "./lib/signed-envelope-vectors.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const specPath = join(repoRoot, "artifacts", "spec", "upto-session.json");
@@ -10,6 +15,20 @@ const outputPath = join(
   "artifacts",
   "interface",
   "upto-session-v3.json",
+);
+const envelopeVectorsPath = join(
+  repoRoot,
+  "bindings",
+  "upto-session",
+  "test-vectors",
+  "signed-envelopes.v1.json",
+);
+const bindingsDistPath = join(
+  repoRoot,
+  "bindings",
+  "upto-session",
+  "dist",
+  "index.js",
 );
 const check = process.argv.includes("--check");
 const specText = readFileSync(specPath, "utf8").replace(/\r\n/g, "\n");
@@ -103,7 +122,34 @@ if (check) {
   if (committed !== output) {
     throw new Error("Interface fixture drift detected; regenerate the fixture.");
   }
-  console.log("interface fixtures are current");
+  if (!existsSync(envelopeVectorsPath)) {
+    throw new Error(
+      "Missing signed transaction envelope vectors at bindings/upto-session/test-vectors/signed-envelopes.v1.json.",
+    );
+  }
+  const envelopeText = readFileSync(envelopeVectorsPath, "utf8").replace(/\r\n/g, "\n");
+  assertNoSecretMaterial(envelopeText);
+  const envelopeDoc = JSON.parse(envelopeText);
+  assertSupportedTestnetPassphrase(envelopeDoc.networkPassphrase);
+  if (envelopeDoc.sourceSpecSha256 !== fixture.sourceSpecSha256) {
+    throw new Error(
+      "Signed transaction envelope vectors sourceSpecSha256 drifted from artifacts/spec/upto-session.json.",
+    );
+  }
+  if (existsSync(bindingsDistPath)) {
+    const sdk = await import("../bindings/upto-session/dist/index.js");
+    const envelopeErrors = verifySignedEnvelopeVectors(envelopeDoc, {
+      sdk,
+      specText,
+      committedText: envelopeText,
+    });
+    if (envelopeErrors.length > 0) {
+      throw new Error(
+        `Signed transaction envelope vector verification failed:\n- ${envelopeErrors.join("\n- ")}`,
+      );
+    }
+  }
+  console.log("interface fixtures and signed envelope vectors are current");
 } else {
   mkdirSync(dirname(outputPath), { recursive: true });
   writeFileSync(outputPath, output, "ascii");

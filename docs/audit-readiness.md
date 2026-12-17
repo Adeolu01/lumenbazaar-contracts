@@ -112,6 +112,9 @@ Primary evidence:
 
 - `docs/security-checklist.md`
 - `artifacts/resource-usage/upto-session.md`
+- `artifacts/resource-usage/auth-footprint.md`
+- `artifacts/resource-usage/auth-footprint-thresholds.json`
+- `bindings/upto-session/test-vectors/signed-envelopes.v1.json`
 - `docs/backend-integration-handoff.md`
 - `docs/release-toolchain.md`
 - `audits/dependency-feature-allowlist.json`
@@ -121,6 +124,21 @@ Primary evidence:
 - `artifacts/coverage/thresholds.json`
 - `deployments/testnet-2026-10-07.json`
 - `artifacts/testnet/lifecycle-2026-10-07.json`
+
+## Authorization Footprint Resource Budget
+
+Authorization trees (`SorobanAuthorizationEntry` entry count, invocation count, tree depth, and canonical XDR byte size) can grow independently of contract CPU and storage costs. All 28 public mutations of `upto-session` (covering `create`, `settle`, `cancel`, `recover`, `administration`, and remaining lifecycle paths) are measured separately for account-based (`SourceAccount` / account co-signer) and contract-based (`SorobanCredentials::Address`) authorization paths.
+
+- Report artifacts: `artifacts/resource-usage/auth-footprint.json` and `artifacts/resource-usage/auth-footprint.md`
+- Reviewed release budget ceilings and exact authorization shapes: `artifacts/resource-usage/auth-footprint-thresholds.json`
+- Verification commands:
+
+```bash
+node --test scripts/lib/auth-footprint-budgets.test.mjs
+node scripts/check-resource-budgets.mjs
+```
+
+Any unexplained increase in entry count, invocation count, tree depth, encoded byte size, or change in canonical authorization shape fails CI and identifies both the entrypoint and the changed authorization shape.
 
 ## Deployment Procedure
 
