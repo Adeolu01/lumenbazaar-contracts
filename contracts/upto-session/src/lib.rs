@@ -17,7 +17,7 @@ pub use types::{
     BuyerExposureHeadroom, BuyerSessionCount, CancellationPreview, CancellationRejectionReason,
     CapIncreaseProposal, CapIncreaseStatus, CapIncreaseStatusResponse, CapReductionPreview,
     CapReductionRejectionReason, CommitmentDomainMetadata, CommitmentKind, ContractConfiguration,
-    OperationalState, RecoverabilityStatus, SellerExposureHeadroom, Session,
+    OperationalState, RecoverabilityStatus, SellerExposureHeadroom, Session, SessionIdPage,
     SessionIndexAuditResult, SessionIndexMismatch, SessionRecoverability, SessionStateCounts,
     SessionStatus, SessionStatusResponse, SettlementPreview, SettlementRejectionReason,
     SolvencyAssetState, SolvencyStatus, TerminalEvidence, TerminalEvidenceDigest,
@@ -42,6 +42,7 @@ pub const MAX_SESSION_QUERY_BATCH_SIZE: u32 = 8;
 pub const MAX_INDEX_AUDIT_BATCH_SIZE: u32 = 16;
 pub const TERMINAL_EVIDENCE_VERSION: u32 = 1;
 pub const BUYER_SESSION_COUNT_RESPONSE_VERSION: u32 = 1;
+pub const SESSION_ID_PAGE_RESPONSE_VERSION: u32 = 1;
 
 #[contractimpl]
 #[allow(clippy::too_many_arguments)]
@@ -277,7 +278,8 @@ impl UptoSessionContract {
         };
 
         let current_ledger = env.ledger().sequence();
-        let is_deprecated = storage::read_asset_status(&env, &asset) == Some(AssetStatus::Deprecated);
+        let is_deprecated =
+            storage::read_asset_status(&env, &asset) == Some(AssetStatus::Deprecated);
 
         let status = if current_ledger < proposal.active_at_ledger {
             CapIncreaseStatus::Waiting
@@ -340,11 +342,8 @@ impl UptoSessionContract {
 
             // 2. If session has usage hash, verify usage commitment index
             if let Some(usage_hash) = &session.usage_hash {
-                let indexed_usage_sessions = storage::read_sessions_by_commitment(
-                    &env,
-                    &CommitmentKind::Usage,
-                    usage_hash,
-                );
+                let indexed_usage_sessions =
+                    storage::read_sessions_by_commitment(&env, &CommitmentKind::Usage, usage_hash);
                 if !indexed_usage_sessions.iter().any(|id| id == session_id) {
                     mismatches.push_back(SessionIndexMismatch {
                         session_id: session_id.clone(),
@@ -796,15 +795,9 @@ impl UptoSessionContract {
             Some(rotation) => {
                 let current_ledger = env.ledger().sequence();
                 if current_ledger >= rotation.expires_at_ledger {
-                    Ok(AdminRotationStatus::Expired {
-                        pending_admin: rotation.pending_admin,
-                        expires_at_ledger: rotation.expires_at_ledger,
-                    })
+                    Ok(AdminRotationStatus::Expired(rotation))
                 } else {
-                    Ok(AdminRotationStatus::Active {
-                        pending_admin: rotation.pending_admin,
-                        expires_at_ledger: rotation.expires_at_ledger,
-                    })
+                    Ok(AdminRotationStatus::Active(rotation))
                 }
             }
         }
@@ -874,6 +867,34 @@ impl UptoSessionContract {
             &kind,
             &commitment,
         ))
+    }
+
+    pub fn get_sessions_by_commitment_page(
+        env: Env,
+        kind: CommitmentKind,
+        commitment: BytesN<32>,
+        cursor: Option<u32>,
+        limit: Option<u32>,
+    ) -> Result<SessionIdPage, ContractError> {
+        if !storage::has_admin(&env) {
+            return Err(ContractError::NotInitialized);
+        }
+        storage::read_sessions_by_commitment_page(&env, &kind, &commitment, cursor, limit)
+    }
+
+    pub fn get_sessions_by_asset(
+        env: Env,
+        asset: Address,
+        cursor: Option<u32>,
+        limit: Option<u32>,
+    ) -> Result<SessionIdPage, ContractError> {
+        if !storage::has_admin(&env) {
+            return Err(ContractError::NotInitialized);
+        }
+        if storage::read_asset_status(&env, &asset).is_none() {
+            return Err(ContractError::UnsupportedAsset);
+        }
+        storage::read_sessions_by_asset_page(&env, &asset, cursor, limit)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1051,6 +1072,7 @@ impl UptoSessionContract {
             &session.resource_hash,
             &session_id,
         )?;
+        storage::index_asset_session(&env, &session.asset, &session_id)?;
         storage::write_idempotency_key(&env, &buyer, &idempotency_key, &session_id);
         events::publish_session_created(&env, &session);
 
@@ -1289,7 +1311,9 @@ impl UptoSessionContract {
                 if validation::validate_commitment_scheme(
                     session.resource_scheme_version,
                     validation::SUPPORTED_RESOURCE_SCHEME_VERSION,
-                ).is_err() {
+                )
+                .is_err()
+                {
                     SettlementRejectionReason::UnsupportedScheme
                 } else if actual_amount <= 0 {
                     SettlementRejectionReason::InvalidAmount
@@ -1328,10 +1352,7 @@ impl UptoSessionContract {
         }
     }
 
-    pub fn preview_cancel(
-        env: Env,
-        session_id: BytesN<32>,
-    ) -> CancellationPreview {
+    pub fn preview_cancel(env: Env, session_id: BytesN<32>) -> CancellationPreview {
         let session = match storage::read_session(&env, &session_id) {
             Some(s) => s,
             None => {
@@ -1369,11 +1390,7 @@ impl UptoSessionContract {
         };
 
         let eligible = rejection_reason == CancellationRejectionReason::None;
-        let refundable_amount = if eligible {
-            session.escrowed_amount
-        } else {
-            0
-        };
+        let refundable_amount = if eligible { session.escrowed_amount } else { 0 };
 
         CancellationPreview {
             eligible,
@@ -1554,7 +1571,9 @@ impl UptoSessionContract {
             SessionStatus::Open => {
                 if is_expired {
                     CapReductionRejectionReason::Expired
-                } else if validation::validate_cap_reduction_amount(&session, new_max_amount).is_err() {
+                } else if validation::validate_cap_reduction_amount(&session, new_max_amount)
+                    .is_err()
+                {
                     CapReductionRejectionReason::InvalidCapReduction
                 } else {
                     let contract = env.current_contract_address();
@@ -1880,12 +1899,12 @@ impl UptoSessionContract {
         storage::read_session(&env, &session_id).ok_or(ContractError::SessionNotFound)
     }
 
-    pub fn get_immutable_session_terms_digest(
+    pub fn get_session_terms_digest(
         env: Env,
         session_id: BytesN<32>,
     ) -> Result<BytesN<32>, ContractError> {
-        let session = storage::read_session(&env, &session_id)
-            .ok_or(ContractError::SessionNotFound)?;
+        let session =
+            storage::read_session(&env, &session_id).ok_or(ContractError::SessionNotFound)?;
         Ok(ids::immutable_session_terms_digest(
             &env,
             &session.id,

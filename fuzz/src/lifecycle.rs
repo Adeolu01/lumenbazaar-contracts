@@ -449,6 +449,9 @@ fn execute_lifecycle_sequence(ops: &[LifecycleOp]) {
                     AmountKind::OverCap => INITIAL_CAP + 1,
                 };
                 let expires_at = current_ledger + duration_ledgers;
+                let mut idem_bytes = [0u8; 32];
+                idem_bytes[..8].copy_from_slice(&(sessions.len() as u64 + 1).to_be_bytes());
+                let idempotency_key = BytesN::from_array(&env, &idem_bytes);
 
                 let res = client
                     .mock_auths(&[MockAuth {
@@ -463,6 +466,7 @@ fn execute_lifecycle_sequence(ops: &[LifecycleOp]) {
                                 amount,
                                 expires_at,
                                 resource_hash.clone(),
+                                idempotency_key.clone(),
                             )
                                 .into_val(&env),
                             sub_invokes: &[MockAuthInvoke {
@@ -473,7 +477,15 @@ fn execute_lifecycle_sequence(ops: &[LifecycleOp]) {
                             }],
                         },
                     }])
-                    .try_create_session(&caller, s, a, &amount, &expires_at, &resource_hash);
+                    .try_create_session(
+                        &caller,
+                        s,
+                        a,
+                        &amount,
+                        &expires_at,
+                        &resource_hash,
+                        &idempotency_key,
+                    );
 
                 if let Ok(Ok(sid)) = res {
                     sessions.push(sid);

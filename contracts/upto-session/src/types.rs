@@ -254,8 +254,6 @@ pub struct SettlementPreview {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
-#[contracttype]
-#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum CancellationRejectionReason {
     None,
     NotFound,
@@ -430,16 +428,15 @@ pub struct SellerExposureHeadroom {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum AdminRotationStatus {
     NoProposal,
-    Active {
-        pending_admin: Address,
-        expires_at_ledger: u32,
-    },
-    Expired {
-        pending_admin: Address,
-        expires_at_ledger: u32,
-    },
+    Active(AdminRotation),
+    Expired(AdminRotation),
 }
 
-
-
-
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SessionIdPage {
+    pub response_version: u32,
+    pub session_ids: Vec<BytesN<32>>,
+    pub next_cursor: Option<u32>,
+    pub total_count: u32,
+}

@@ -1,6 +1,6 @@
 use crate::{
     ids, AdminRotation, AssetStatus, CapIncreaseProposal, CommitmentKind, ContractError,
-    OperationalState, Session, SessionStateCounts, SessionStatus,
+    OperationalState, Session, SessionIdPage, SessionStateCounts, SessionStatus,
 };
 use soroban_sdk::{contracttype, Address, BytesN, Env, Vec};
 
@@ -68,9 +68,15 @@ pub enum DataKey {
     Idempotency(Address, BytesN<32>),
     // Persistent bounded list keyed by a versioned, domain-separated digest.
     CommitmentIndex(BytesN<32>),
+    // Persistent total count of sessions indexed for an exact asset address.
+    AssetSessionCount(Address),
+    // Persistent session ID at 0-based creation index for an exact asset address.
+    AssetSession(Address, u32),
 }
 
 pub const MAX_COMMITMENT_INDEX_SESSIONS: u32 = 8;
+pub const MAX_COMMITMENT_PAGE_SIZE: u32 = MAX_COMMITMENT_INDEX_SESSIONS;
+pub const MAX_ASSET_SESSION_PAGE_SIZE: u32 = 16;
 pub const SESSION_STATE_COUNTS_RESPONSE_VERSION: u32 = 1;
 
 pub fn write_storage_layout_version(env: &Env) {
@@ -737,6 +743,113 @@ pub fn read_sessions_by_commitment(
         .unwrap_or(Vec::new(env))
 }
 
+fn resolve_page_bounds(
+    total_count: u32,
+    cursor: Option<u32>,
+    limit: Option<u32>,
+    max_page_size: u32,
+) -> Result<(u32, u32, Option<u32>), ContractError> {
+    let page_limit = match limit {
+        Some(0) => return Err(ContractError::InvalidPageLimit),
+        Some(value) if value > max_page_size => return Err(ContractError::InvalidPageLimit),
+        Some(value) => value,
+        None => max_page_size,
+    };
+    let start = match cursor {
+        Some(value) if value > total_count => return Err(ContractError::InvalidCursor),
+        Some(value) => value,
+        None => 0,
+    };
+    let end = start.saturating_add(page_limit).min(total_count);
+    let next_cursor = if end < total_count { Some(end) } else { None };
+    Ok((start, end, next_cursor))
+}
+
+pub fn read_sessions_by_commitment_page(
+    env: &Env,
+    kind: &CommitmentKind,
+    commitment: &BytesN<32>,
+    cursor: Option<u32>,
+    limit: Option<u32>,
+) -> Result<SessionIdPage, ContractError> {
+    let sessions = read_sessions_by_commitment(env, kind, commitment);
+    let total_count = sessions.len();
+    let (start, end, next_cursor) =
+        resolve_page_bounds(total_count, cursor, limit, MAX_COMMITMENT_PAGE_SIZE)?;
+
+    let mut page_ids = Vec::new(env);
+    for index in start..end {
+        if let Some(session_id) = sessions.get(index) {
+            page_ids.push_back(session_id);
+        }
+    }
+
+    Ok(SessionIdPage {
+        response_version: crate::SESSION_ID_PAGE_RESPONSE_VERSION,
+        session_ids: page_ids,
+        next_cursor,
+        total_count,
+    })
+}
+
+pub fn read_asset_session_count(env: &Env, asset: &Address) -> u32 {
+    env.storage()
+        .persistent()
+        .get(&DataKey::AssetSessionCount(asset.clone()))
+        .unwrap_or(0)
+}
+
+pub fn index_asset_session(
+    env: &Env,
+    asset: &Address,
+    session_id: &BytesN<32>,
+) -> Result<(), ContractError> {
+    let count = read_asset_session_count(env, asset);
+    let next_count = count.checked_add(1).ok_or(ContractError::CounterOverflow)?;
+
+    let entry_key = DataKey::AssetSession(asset.clone(), count);
+    env.storage().persistent().set(&entry_key, session_id);
+    env.storage()
+        .persistent()
+        .extend_ttl(&entry_key, DEFAULT_TTL_THRESHOLD, TTL_EXTENSION_AMOUNT);
+
+    let count_key = DataKey::AssetSessionCount(asset.clone());
+    env.storage().persistent().set(&count_key, &next_count);
+    env.storage()
+        .persistent()
+        .extend_ttl(&count_key, DEFAULT_TTL_THRESHOLD, TTL_EXTENSION_AMOUNT);
+    Ok(())
+}
+
+pub fn read_sessions_by_asset_page(
+    env: &Env,
+    asset: &Address,
+    cursor: Option<u32>,
+    limit: Option<u32>,
+) -> Result<SessionIdPage, ContractError> {
+    let total_count = read_asset_session_count(env, asset);
+    let (start, end, next_cursor) =
+        resolve_page_bounds(total_count, cursor, limit, MAX_ASSET_SESSION_PAGE_SIZE)?;
+
+    let mut page_ids = Vec::new(env);
+    for index in start..end {
+        if let Some(session_id) = env
+            .storage()
+            .persistent()
+            .get(&DataKey::AssetSession(asset.clone(), index))
+        {
+            page_ids.push_back(session_id);
+        }
+    }
+
+    Ok(SessionIdPage {
+        response_version: crate::SESSION_ID_PAGE_RESPONSE_VERSION,
+        session_ids: page_ids,
+        next_cursor,
+        total_count,
+    })
+}
+
 pub fn extend_session_and_liability_ttl(env: &Env, session: &Session) {
     extend_session_ttl(env, &session.id);
     let liability_key = DataKey::Liability(session.asset.clone());
@@ -793,6 +906,14 @@ pub fn extend_session_and_liability_ttl(env: &Env, session: &Session) {
     if env.storage().persistent().has(&seller_state_key) {
         env.storage().persistent().extend_ttl(
             &seller_state_key,
+            DEFAULT_TTL_THRESHOLD,
+            TTL_EXTENSION_AMOUNT,
+        );
+    }
+    let asset_session_count_key = DataKey::AssetSessionCount(session.asset.clone());
+    if env.storage().persistent().has(&asset_session_count_key) {
+        env.storage().persistent().extend_ttl(
+            &asset_session_count_key,
             DEFAULT_TTL_THRESHOLD,
             TTL_EXTENSION_AMOUNT,
         );

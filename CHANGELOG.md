@@ -4,6 +4,14 @@
 
 ### Added
 
+- Add cursor-paginated commitment lookup (`get_sessions_by_commitment_page`) to `upto-session` returning `SessionIdPage` with strict maximum page size (`MAX_COMMITMENT_PAGE_SIZE = 8`), stable cursor replay, and preserved resource/usage domain separation (#232).
+  Compatibility: additive read-only query, `SessionIdPage` type, and `InvalidPageLimit`/`InvalidCursor` error codes; existing `get_sessions_by_commitment` behavior is unchanged.
+  Migration: none.
+
+- Add per-asset session index (`AssetSessionCount`, `AssetSession`) and cursor-paginated query (`get_sessions_by_asset`) to `upto-session` with strict maximum page size (`MAX_ASSET_SESSION_PAGE_SIZE = 16`), exact asset-address indexing, and fail-closed handling for unsupported assets and malformed cursors (#230).
+  Compatibility: additive persistent index and read-only query; existing session creation and lifecycle transitions are unchanged.
+  Migration: none.
+
 - Add read-only deployment account and network preflight command (`scripts/testnet/preflight-testnet.mjs`) reporting configuration, network, funding, and artifact readiness before build or deployment.
   Compatibility: additive deployment tooling; deployed contracts unchanged.
   Migration: none.
