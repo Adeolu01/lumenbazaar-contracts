@@ -176,8 +176,9 @@ jobs:
       - name: Generate dependency SBOM and build provenance
         run: |
           node --test scripts/lib/provenance.test.mjs
-          node scripts/generate-provenance.mjs
-          node scripts/check-provenance.mjs
+          BUILDER_DIGEST="$(node -e 'import("./scripts/lib/provenance.mjs").then((m) => console.log(m.readBuilderImage(process.cwd()).imageDigest))')"
+          node scripts/generate-provenance.mjs --builder-image-digest "$BUILDER_DIGEST"
+          node scripts/check-provenance.mjs --builder-image-digest "$BUILDER_DIGEST"
 
       - name: Upload SBOM and build provenance
         if: always()
@@ -228,6 +229,7 @@ jobs:
           node scripts/smoke-upto-session-bindings.mjs
           node --test scripts/test-contract-errors.mjs
           node --test scripts/test-transaction-evidence.mjs
+          node --test scripts/test-fee-ceiling.mjs
 
       - name: Check usage receipt commitments
         run: node scripts/check-usage-receipt-fixtures.mjs

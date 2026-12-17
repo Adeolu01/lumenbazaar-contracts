@@ -80,9 +80,10 @@ Deployment and verification scripts share the bounded retry runner in
 Contract release and audit evidence must use the following exact toolchain:
 
 For credential-free local reproduction, build `Dockerfile.reproducible` and
-run it with no secret environment variables or credential mounts. Its default
-command performs two clean builds and compares both WASM hashes and generated
-contract specs:
+run it with no secret environment variables or credential mounts. Its base image
+is pinned to an immutable `@sha256:...` digest (mutable tags alone are rejected
+for release evidence). Its default command performs two clean builds and compares
+both WASM hashes and generated contract specs:
 
 ```bash
 docker build -f Dockerfile.reproducible -t lumenbazaar-repro .
@@ -138,14 +139,28 @@ two machine-readable artifacts under `artifacts/provenance/`:
   (first-party workspace crates plus transitive registry crates) with version,
   registry `purl`, and the recorded registry checksum.
 - `build-provenance.json` — binds each released WASM to the source commit, the
-  `Cargo.lock` digest, the pinned toolchain identity, and the artifact SHA-256 and
-  size.
+  `Cargo.lock` digest, the pinned toolchain identity, the immutable builder
+  container image (`builderImage.imageDigest`, `builderImage.imageRef`, and
+  `Dockerfile.reproducible` SHA-256), and the artifact SHA-256 and size.
+
+Both local verification (`node scripts/check-provenance.mjs`) and CI
+verification (`.github/workflows/ci.yml`) read and enforce the same canonical
+`builderImage.imageDigest` field (`sha256:<64-hex>`). Mutable image tags without
+an immutable `@sha256:<64-hex>` digest are rejected fail-closed in
+`Dockerfile.reproducible`, CLI flags (`--builder-image`,
+`--builder-image-digest`), environment variables (`LUMENBAZAAR_BUILDER_IMAGE`,
+`LUMENBAZAAR_BUILDER_IMAGE_DIGEST`), and provenance verification. When release
+provenance is signed offline with Ed25519 (`--provenance-signature`), the
+signature covers the exact bytes of `build-provenance.json`, cryptographically
+binding `builderImage.imageDigest` and each artifact's `builderImageDigest`.
 
 `node scripts/check-provenance.mjs` recomputes every digest from the checked-out
-source, the pinned `rust-toolchain.toml`, and the built WASM, and exits non-zero when
-an artifact is missing, a checksum or size drifts, the lockfile or toolchain no longer
-matches, a transitive crate is dropped from the SBOM, or a built WASM has no
-provenance entry. Verification is fully offline and requires no private service.
+source, `Dockerfile.reproducible`, the pinned `rust-toolchain.toml`, and the
+built WASM, and exits non-zero when an artifact is missing, a checksum or size
+drifts, the lockfile, builder image digest, or toolchain no longer matches, a
+mutable image tag is used without a digest, a transitive crate is dropped from
+the SBOM, or a built WASM has no provenance entry. Verification is fully offline
+and requires no private service.
 
 CI runs the provenance unit tests and both scripts on every pull request and release
 build, and uploads `artifacts/provenance` for reviewers. Provenance is supply-chain

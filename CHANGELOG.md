@@ -4,6 +4,14 @@
 
 ### Added
 
+- Bind reproducible build provenance and SBOM metadata to the immutable builder container image digest (`builderImage.imageDigest`), rejecting mutable image tags alone in `Dockerfile.reproducible`, local verification, and CI (#267).
+  Compatibility: additive provenance metadata and stricter builder image digest validation; contract interfaces unchanged.
+  Migration: none.
+
+- Add integer-only transaction fee ceiling preflight checks (`amounts.ts`, `preflightTransactionFee`, `evaluateTransactionFeeCeiling`) to the TypeScript binding and enforce them before signing in `submitWithEvidence` (#320).
+  Compatibility: additive TypeScript binding exports and optional `feeCeiling` enforcement with network-default ceilings on testnet and standalone; contract interfaces unchanged.
+  Migration: none.
+
 - Add read-only deployment account and network preflight command (`scripts/testnet/preflight-testnet.mjs`) reporting configuration, network, funding, and artifact readiness before build or deployment.
   Compatibility: additive deployment tooling; deployed contracts unchanged.
   Migration: none.
