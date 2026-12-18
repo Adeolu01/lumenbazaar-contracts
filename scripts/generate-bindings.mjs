@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertErrorMapMatchesFixture } from "./lib/contract-error-map.mjs";
+import { assertSessionIndexTerminalEvidenceFixturesMatchSpec } from "./lib/binding-session-fixtures.mjs";
 import { generateBindingApiReference, loadBindingApiInputs } from "./lib/binding-api-reference.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -14,11 +15,17 @@ const packageLockPath = join(outputDir, "package-lock.json");
 const packageLock = existsSync(packageLockPath) ? readFileSync(packageLockPath, "utf8") : null;
 const errorTemplate = join(repoRoot, "scripts", "templates", "contractErrors.ts");
 
-// Fail before touching the output if the typed error map has drifted from the
-// frozen interface fixture.
+// Fail before touching the output if the typed error map or frozen
+// session-index/terminal-evidence binding fixtures have drifted from the
+// committed contract specs.
 assertErrorMapMatchesFixture(
   errorTemplate,
   join(repoRoot, "artifacts", "interface", "upto-session-v3.json"),
+);
+assertSessionIndexTerminalEvidenceFixturesMatchSpec(
+  join(repoRoot, "artifacts", "interface", "session-index-terminal-evidence-fixtures.json"),
+  join(repoRoot, "artifacts", "spec", "upto-session.json"),
+  join(repoRoot, "artifacts", "spec", "policy-wallet-example.json"),
 );
 
 if (!skipBuild) {
@@ -74,6 +81,10 @@ copyFileSync(
   join(repoRoot, "scripts", "templates", "clientValidation.ts"),
   join(outputDir, "src", "clientValidation.ts"),
 );
+copyFileSync(
+  join(repoRoot, "scripts", "templates", "ledgerExpiryEstimate.ts"),
+  join(outputDir, "src", "ledgerExpiryEstimate.ts"),
+);
 
 const bindingPath = join(outputDir, "src", "index.ts");
 const binding = readFileSync(bindingPath, "utf8");
@@ -120,6 +131,10 @@ if (!canonicalBinding.includes(simulationExport)) {
 const clientValidationExport = 'export * from "./clientValidation.js";';
 if (!canonicalBinding.includes(clientValidationExport)) {
   canonicalBinding = `${canonicalBinding.trimEnd()}\n${clientValidationExport}\n`;
+}
+const ledgerExpiryEstimateExport = 'export * from "./ledgerExpiryEstimate.js";';
+if (!canonicalBinding.includes(ledgerExpiryEstimateExport)) {
+  canonicalBinding = `${canonicalBinding.trimEnd()}\n${ledgerExpiryEstimateExport}\n`;
 }
 writeFileSync(bindingPath, canonicalBinding, "utf8");
 

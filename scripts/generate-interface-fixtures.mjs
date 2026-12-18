@@ -67,13 +67,13 @@ if (events.map((event) => event.name).join(",") !== expectedEventNames.join(",")
   throw new Error("Canonical spec public event set changed.");
 }
 if (
-  errorEntry.udt_error_enum_v0.cases.length !== 60 ||
+  errorEntry.udt_error_enum_v0.cases.length !== 64 ||
   errorEntry.udt_error_enum_v0.cases
     .map((entry) => entry.value)
     .sort((left, right) => left - right)
     .some((value, index) => value !== index + 1)
 ) {
-  throw new Error("ContractError golden mapping must contain contiguous codes 1 through 60.");
+  throw new Error("ContractError golden mapping must contain contiguous codes 1 through 64.");
 }
 for (const event of events) {
   const version = event.fields.find((field) => field.name === "event_version");

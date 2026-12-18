@@ -1,0 +1,1259 @@
+{
+  "fixtureVersion": 1,
+  "contractVersion": "0.3.0",
+  "interfaceVersion": 3,
+  "sourceSpecSha256": "eea43a5ae317cbe97e28da1e05752efeec4a60cc7d76b00678c54a3f6f981461",
+  "policyCursorSpecSha256": "e24c4309ea4247698ba185971c2f5c2cb5e73699b986172aa009577fa0955015",
+  "specSchemas": {
+    "uptoSession": {
+      "functions": {
+        "audit_session_index_consistency": {
+          "inputs": [
+            {
+              "name": "session_ids",
+              "type": {
+                "vec": {
+                  "element_type": {
+                    "bytes_n": {
+                      "n": 32
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "result": {
+                "error_type": {
+                  "udt": {
+                    "name": "ContractError"
+                  }
+                },
+                "ok_type": {
+                  "udt": {
+                    "name": "SessionIndexAuditResult"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "get_buyer_session_count": {
+          "inputs": [
+            {
+              "name": "buyer",
+              "type": "address"
+            }
+          ],
+          "outputs": [
+            {
+              "result": {
+                "error_type": {
+                  "udt": {
+                    "name": "ContractError"
+                  }
+                },
+                "ok_type": {
+                  "udt": {
+                    "name": "BuyerSessionCount"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "get_seller_session_counts": {
+          "inputs": [
+            {
+              "name": "seller",
+              "type": "address"
+            }
+          ],
+          "outputs": [
+            {
+              "result": {
+                "error_type": {
+                  "udt": {
+                    "name": "ContractError"
+                  }
+                },
+                "ok_type": {
+                  "udt": {
+                    "name": "SessionStateCounts"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "get_session_batch": {
+          "inputs": [
+            {
+              "name": "session_ids",
+              "type": {
+                "vec": {
+                  "element_type": {
+                    "bytes_n": {
+                      "n": 32
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "result": {
+                "error_type": {
+                  "udt": {
+                    "name": "ContractError"
+                  }
+                },
+                "ok_type": {
+                  "vec": {
+                    "element_type": {
+                      "udt": {
+                        "name": "BatchSessionResult"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "get_session_state_counts": {
+          "inputs": [],
+          "outputs": [
+            {
+              "result": {
+                "error_type": {
+                  "udt": {
+                    "name": "ContractError"
+                  }
+                },
+                "ok_type": {
+                  "udt": {
+                    "name": "SessionStateCounts"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "get_sessions_by_commitment": {
+          "inputs": [
+            {
+              "name": "kind",
+              "type": {
+                "udt": {
+                  "name": "CommitmentKind"
+                }
+              }
+            },
+            {
+              "name": "commitment",
+              "type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "result": {
+                "error_type": {
+                  "udt": {
+                    "name": "ContractError"
+                  }
+                },
+                "ok_type": {
+                  "vec": {
+                    "element_type": {
+                      "bytes_n": {
+                        "n": 32
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "get_terminal_evidence": {
+          "inputs": [
+            {
+              "name": "session_id",
+              "type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "result": {
+                "error_type": {
+                  "udt": {
+                    "name": "ContractError"
+                  }
+                },
+                "ok_type": {
+                  "udt": {
+                    "name": "TerminalEvidence"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "preview_recover_expired_batch": {
+          "inputs": [
+            {
+              "name": "session_ids",
+              "type": {
+                "vec": {
+                  "element_type": {
+                    "bytes_n": {
+                      "n": 32
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "result": {
+                "error_type": {
+                  "udt": {
+                    "name": "ContractError"
+                  }
+                },
+                "ok_type": {
+                  "vec": {
+                    "element_type": {
+                      "udt": {
+                        "name": "BatchRecoveryResult"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "recover_expired_batch": {
+          "inputs": [
+            {
+              "name": "session_ids",
+              "type": {
+                "vec": {
+                  "element_type": {
+                    "bytes_n": {
+                      "n": 32
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "result": {
+                "error_type": {
+                  "udt": {
+                    "name": "ContractError"
+                  }
+                },
+                "ok_type": {
+                  "vec": {
+                    "element_type": {
+                      "udt": {
+                        "name": "BatchRecoveryResult"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "structs": {
+        "BatchRecoveryResult": {
+          "fields": [
+            {
+              "name": "refunded_amount",
+              "type": "i128"
+            },
+            {
+              "name": "session_id",
+              "type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            },
+            {
+              "name": "status",
+              "type": {
+                "udt": {
+                  "name": "BatchRecoveryStatus"
+                }
+              }
+            }
+          ]
+        },
+        "BatchSessionResult": {
+          "fields": [
+            {
+              "name": "session_id",
+              "type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            },
+            {
+              "name": "status",
+              "type": {
+                "udt": {
+                  "name": "BatchSessionStatus"
+                }
+              }
+            }
+          ]
+        },
+        "BuyerSessionCount": {
+          "fields": [
+            {
+              "name": "open",
+              "type": "u32"
+            },
+            {
+              "name": "response_version",
+              "type": "u32"
+            },
+            {
+              "name": "total",
+              "type": "u32"
+            }
+          ]
+        },
+        "Session": {
+          "fields": [
+            {
+              "name": "asset",
+              "type": "address"
+            },
+            {
+              "name": "buyer",
+              "type": "address"
+            },
+            {
+              "name": "creation_ledger",
+              "type": "u32"
+            },
+            {
+              "name": "escrowed_amount",
+              "type": "i128"
+            },
+            {
+              "name": "expires_at_ledger",
+              "type": "u32"
+            },
+            {
+              "name": "finalized_ledger",
+              "type": {
+                "option": {
+                  "value_type": "u32"
+                }
+              }
+            },
+            {
+              "name": "id",
+              "type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            },
+            {
+              "name": "max_amount",
+              "type": "i128"
+            },
+            {
+              "name": "resource_hash",
+              "type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            },
+            {
+              "name": "resource_scheme_version",
+              "type": "u32"
+            },
+            {
+              "name": "seller",
+              "type": "address"
+            },
+            {
+              "name": "settled_amount",
+              "type": "i128"
+            },
+            {
+              "name": "status",
+              "type": {
+                "udt": {
+                  "name": "SessionStatus"
+                }
+              }
+            },
+            {
+              "name": "usage_hash",
+              "type": {
+                "option": {
+                  "value_type": {
+                    "bytes_n": {
+                      "n": 32
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "usage_scheme_version",
+              "type": {
+                "option": {
+                  "value_type": "u32"
+                }
+              }
+            }
+          ]
+        },
+        "SessionIndexAuditResult": {
+          "fields": [
+            {
+              "name": "audited_count",
+              "type": "u32"
+            },
+            {
+              "name": "is_consistent",
+              "type": "bool"
+            },
+            {
+              "name": "mismatches",
+              "type": {
+                "vec": {
+                  "element_type": {
+                    "udt": {
+                      "name": "SessionIndexMismatch"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "SessionIndexMismatch": {
+          "fields": [
+            {
+              "name": "category",
+              "type": {
+                "udt": {
+                  "name": "AuditIndexCategory"
+                }
+              }
+            },
+            {
+              "name": "session_id",
+              "type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            }
+          ]
+        },
+        "SessionStateCounts": {
+          "fields": [
+            {
+              "name": "cancelled",
+              "type": "u64"
+            },
+            {
+              "name": "expired",
+              "type": "u64"
+            },
+            {
+              "name": "open",
+              "type": "u64"
+            },
+            {
+              "name": "rejected",
+              "type": "u64"
+            },
+            {
+              "name": "response_version",
+              "type": "u32"
+            },
+            {
+              "name": "settled",
+              "type": "u64"
+            }
+          ]
+        },
+        "TerminalEvidenceDigest": {
+          "fields": [
+            {
+              "name": "digest",
+              "type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            },
+            {
+              "name": "evidence_version",
+              "type": "u32"
+            },
+            {
+              "name": "finalized_ledger",
+              "type": "u32"
+            },
+            {
+              "name": "status",
+              "type": {
+                "udt": {
+                  "name": "SessionStatus"
+                }
+              }
+            },
+            {
+              "name": "usage_hash",
+              "type": {
+                "option": {
+                  "value_type": {
+                    "bytes_n": {
+                      "n": 32
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "unions": {
+        "AuditIndexCategory": {
+          "cases": [
+            {
+              "kind": "void",
+              "name": "ResourceCommitment"
+            },
+            {
+              "kind": "void",
+              "name": "UsageCommitment"
+            },
+            {
+              "kind": "void",
+              "name": "SellerStateCount"
+            },
+            {
+              "kind": "void",
+              "name": "BuyerOpenSessions"
+            },
+            {
+              "kind": "void",
+              "name": "SellerOpenSessions"
+            },
+            {
+              "kind": "void",
+              "name": "SessionNotFound"
+            }
+          ]
+        },
+        "BatchRecoveryStatus": {
+          "cases": [
+            {
+              "kind": "void",
+              "name": "Recovered"
+            },
+            {
+              "kind": "void",
+              "name": "NotFound"
+            },
+            {
+              "kind": "void",
+              "name": "NotExpired"
+            },
+            {
+              "kind": "void",
+              "name": "AlreadySettled"
+            },
+            {
+              "kind": "void",
+              "name": "AlreadyCancelled"
+            },
+            {
+              "kind": "void",
+              "name": "AlreadyRecovered"
+            },
+            {
+              "kind": "void",
+              "name": "AlreadyRejected"
+            },
+            {
+              "kind": "void",
+              "name": "Duplicate"
+            },
+            {
+              "kind": "void",
+              "name": "EscrowUnavailable"
+            }
+          ]
+        },
+        "BatchSessionStatus": {
+          "cases": [
+            {
+              "kind": "tuple",
+              "name": "Found",
+              "types": [
+                {
+                  "udt": {
+                    "name": "Session"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "void",
+              "name": "NotFound"
+            }
+          ]
+        },
+        "CommitmentKind": {
+          "cases": [
+            {
+              "kind": "void",
+              "name": "Resource"
+            },
+            {
+              "kind": "void",
+              "name": "Usage"
+            }
+          ]
+        },
+        "SessionStatus": {
+          "cases": [
+            {
+              "kind": "void",
+              "name": "Open"
+            },
+            {
+              "kind": "void",
+              "name": "Settled"
+            },
+            {
+              "kind": "void",
+              "name": "Cancelled"
+            },
+            {
+              "kind": "void",
+              "name": "Expired"
+            },
+            {
+              "kind": "void",
+              "name": "Rejected"
+            }
+          ]
+        },
+        "TerminalEvidence": {
+          "cases": [
+            {
+              "kind": "void",
+              "name": "Nonterminal"
+            },
+            {
+              "kind": "tuple",
+              "name": "Terminal",
+              "types": [
+                {
+                  "udt": {
+                    "name": "TerminalEvidenceDigest"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "policyCursorPages": {
+      "functions": {
+        "get_agent_policies": {
+          "inputs": [
+            {
+              "name": "agent",
+              "type": "address"
+            },
+            {
+              "name": "cursor",
+              "type": {
+                "option": {
+                  "value_type": "u32"
+                }
+              }
+            },
+            {
+              "name": "limit",
+              "type": {
+                "option": {
+                  "value_type": "u32"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "result": {
+                "error_type": {
+                  "udt": {
+                    "name": "PolicyWalletError"
+                  }
+                },
+                "ok_type": {
+                  "udt": {
+                    "name": "PolicyPage"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "get_allowed_sellers": {
+          "inputs": [
+            {
+              "name": "agent",
+              "type": "address"
+            },
+            {
+              "name": "cursor",
+              "type": {
+                "option": {
+                  "value_type": "u32"
+                }
+              }
+            },
+            {
+              "name": "limit",
+              "type": {
+                "option": {
+                  "value_type": "u32"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "result": {
+                "error_type": {
+                  "udt": {
+                    "name": "PolicyWalletError"
+                  }
+                },
+                "ok_type": {
+                  "udt": {
+                    "name": "SellerAllowlistPage"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "structs": {
+        "PolicyPage": {
+          "fields": [
+            {
+              "name": "next_cursor",
+              "type": {
+                "option": {
+                  "value_type": "u32"
+                }
+              }
+            },
+            {
+              "name": "policy_ids",
+              "type": {
+                "vec": {
+                  "element_type": {
+                    "bytes_n": {
+                      "n": 32
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "total_count",
+              "type": "u32"
+            }
+          ]
+        },
+        "SellerAllowlistPage": {
+          "fields": [
+            {
+              "name": "next_cursor",
+              "type": {
+                "option": {
+                  "value_type": "u32"
+                }
+              }
+            },
+            {
+              "name": "sellers",
+              "type": {
+                "vec": {
+                  "element_type": "address"
+                }
+              }
+            },
+            {
+              "name": "total_count",
+              "type": "u32"
+            }
+          ]
+        }
+      },
+      "unions": {}
+    }
+  },
+  "syntheticActors": {
+    "contract": "CAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAODX",
+    "asset": "CAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAKAL",
+    "buyer": "GAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDASEZ",
+    "sellerA": "GBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEBGCK",
+    "sellerB": "GBAUCQKBIFAUCQKBIFAUCQKBIFAUCQKBIFAUCQKBIFAUCQKBIFAUCJ2I",
+    "sellerC": "GBBEEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEFZSP"
+  },
+  "fixtures": {
+    "cursorPages": [
+      {
+        "name": "policy_page_empty",
+        "type": "PolicyPage",
+        "request": {
+          "cursor": null,
+          "limit": 10
+        },
+        "response": {
+          "policy_ids": [],
+          "next_cursor": null,
+          "total_count": 0
+        }
+      },
+      {
+        "name": "policy_page_first_with_next_cursor",
+        "type": "PolicyPage",
+        "request": {
+          "cursor": 0,
+          "limit": 2
+        },
+        "response": {
+          "policy_ids": [
+            "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+          ],
+          "next_cursor": 2,
+          "total_count": 5
+        }
+      },
+      {
+        "name": "policy_page_middle_with_next_cursor",
+        "type": "PolicyPage",
+        "request": {
+          "cursor": 2,
+          "limit": 2
+        },
+        "response": {
+          "policy_ids": [
+            "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+            "a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4"
+          ],
+          "next_cursor": 4,
+          "total_count": 5
+        }
+      },
+      {
+        "name": "policy_page_terminal_without_next_cursor",
+        "type": "PolicyPage",
+        "request": {
+          "cursor": 4,
+          "limit": 2
+        },
+        "response": {
+          "policy_ids": [
+            "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+          ],
+          "next_cursor": null,
+          "total_count": 5
+        }
+      },
+      {
+        "name": "seller_allowlist_page_with_next_cursor",
+        "type": "SellerAllowlistPage",
+        "request": {
+          "cursor": 0,
+          "limit": 2
+        },
+        "response": {
+          "sellers": [
+            "GBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEBGCK",
+            "GBAUCQKBIFAUCQKBIFAUCQKBIFAUCQKBIFAUCQKBIFAUCQKBIFAUCJ2I"
+          ],
+          "next_cursor": 2,
+          "total_count": 3
+        }
+      },
+      {
+        "name": "seller_allowlist_page_terminal",
+        "type": "SellerAllowlistPage",
+        "request": {
+          "cursor": 2,
+          "limit": 2
+        },
+        "response": {
+          "sellers": [
+            "GBBEEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEFZSP"
+          ],
+          "next_cursor": null,
+          "total_count": 3
+        }
+      }
+    ],
+    "commitmentIndexLookups": [
+      {
+        "name": "resource_commitment_empty",
+        "request": {
+          "kind": "Resource",
+          "commitmentHex": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "response": []
+      },
+      {
+        "name": "resource_commitment_multiple_sessions",
+        "request": {
+          "kind": "Resource",
+          "commitmentHex": "1212121212121212121212121212121212121212121212121212121212121212"
+        },
+        "response": [
+          "0101010101010101010101010101010101010101010101010101010101010101",
+          "0202020202020202020202020202020202020202020202020202020202020202",
+          "0303030303030303030303030303030303030303030303030303030303030303"
+        ]
+      },
+      {
+        "name": "usage_commitment_single_session",
+        "request": {
+          "kind": "Usage",
+          "commitmentHex": "2121212121212121212121212121212121212121212121212121212121212121"
+        },
+        "response": [
+          "0404040404040404040404040404040404040404040404040404040404040404"
+        ]
+      }
+    ],
+    "sessionBatches": [
+      {
+        "name": "mixed_found_and_not_found_with_large_i128",
+        "request": {
+          "sessionIdsHex": [
+            "0101010101010101010101010101010101010101010101010101010101010101",
+            "0202020202020202020202020202020202020202020202020202020202020202",
+            "0303030303030303030303030303030303030303030303030303030303030303"
+          ]
+        },
+        "response": [
+          {
+            "session_id": "0101010101010101010101010101010101010101010101010101010101010101",
+            "status": {
+              "tag": "Found",
+              "session": {
+                "id": "0101010101010101010101010101010101010101010101010101010101010101",
+                "buyer": "GAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDASEZ",
+                "seller": "GBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEBGCK",
+                "asset": "CAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAKAL",
+                "max_amount": "9007199254740993",
+                "escrowed_amount": "9007199254740993",
+                "settled_amount": "0",
+                "expires_at_ledger": 500000,
+                "resource_hash": "1212121212121212121212121212121212121212121212121212121212121212",
+                "usage_hash": null,
+                "status": "Open",
+                "creation_ledger": 490000,
+                "finalized_ledger": null,
+                "resource_scheme_version": 1,
+                "usage_scheme_version": null
+              }
+            }
+          },
+          {
+            "session_id": "0202020202020202020202020202020202020202020202020202020202020202",
+            "status": {
+              "tag": "NotFound"
+            }
+          },
+          {
+            "session_id": "0303030303030303030303030303030303030303030303030303030303030303",
+            "status": {
+              "tag": "Found",
+              "session": {
+                "id": "0303030303030303030303030303030303030303030303030303030303030303",
+                "buyer": "GAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDASEZ",
+                "seller": "GBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEBGCK",
+                "asset": "CAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAKAL",
+                "max_amount": "170141183460469231731687303715884105727",
+                "escrowed_amount": "0",
+                "settled_amount": "9007199254740995",
+                "expires_at_ledger": 4294967295,
+                "resource_hash": "1212121212121212121212121212121212121212121212121212121212121212",
+                "usage_hash": "2121212121212121212121212121212121212121212121212121212121212121",
+                "status": "Settled",
+                "creation_ledger": 490001,
+                "finalized_ledger": 495000,
+                "resource_scheme_version": 1,
+                "usage_scheme_version": 1
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "batchRecoveryPages": [
+      {
+        "name": "all_batch_recovery_status_variants_with_large_i128",
+        "response": [
+          {
+            "session_id": "5151515151515151515151515151515151515151515151515151515151515151",
+            "status": "Recovered",
+            "refunded_amount": "9007199254740993"
+          },
+          {
+            "session_id": "5252525252525252525252525252525252525252525252525252525252525252",
+            "status": "NotFound",
+            "refunded_amount": "0"
+          },
+          {
+            "session_id": "5353535353535353535353535353535353535353535353535353535353535353",
+            "status": "NotExpired",
+            "refunded_amount": "0"
+          },
+          {
+            "session_id": "5454545454545454545454545454545454545454545454545454545454545454",
+            "status": "AlreadySettled",
+            "refunded_amount": "0"
+          },
+          {
+            "session_id": "5555555555555555555555555555555555555555555555555555555555555555",
+            "status": "AlreadyCancelled",
+            "refunded_amount": "0"
+          },
+          {
+            "session_id": "5656565656565656565656565656565656565656565656565656565656565656",
+            "status": "AlreadyRecovered",
+            "refunded_amount": "0"
+          },
+          {
+            "session_id": "5757575757575757575757575757575757575757575757575757575757575757",
+            "status": "AlreadyRejected",
+            "refunded_amount": "0"
+          },
+          {
+            "session_id": "5858585858585858585858585858585858585858585858585858585858585858",
+            "status": "Duplicate",
+            "refunded_amount": "0"
+          },
+          {
+            "session_id": "5959595959595959595959595959595959595959595959595959595959595959",
+            "status": "EscrowUnavailable",
+            "refunded_amount": "170141183460469231731687303715884105727"
+          }
+        ]
+      }
+    ],
+    "indexConsistencyAudits": [
+      {
+        "name": "consistent_audit",
+        "response": {
+          "audited_count": 3,
+          "mismatches": [],
+          "is_consistent": true
+        }
+      },
+      {
+        "name": "all_mismatch_categories",
+        "response": {
+          "audited_count": 6,
+          "mismatches": [
+            {
+              "session_id": "6161616161616161616161616161616161616161616161616161616161616161",
+              "category": "ResourceCommitment"
+            },
+            {
+              "session_id": "6262626262626262626262626262626262626262626262626262626262626262",
+              "category": "UsageCommitment"
+            },
+            {
+              "session_id": "6363636363636363636363636363636363636363636363636363636363636363",
+              "category": "SellerStateCount"
+            },
+            {
+              "session_id": "6464646464646464646464646464646464646464646464646464646464646464",
+              "category": "BuyerOpenSessions"
+            },
+            {
+              "session_id": "6565656565656565656565656565656565656565656565656565656565656565",
+              "category": "SellerOpenSessions"
+            },
+            {
+              "session_id": "6666666666666666666666666666666666666666666666666666666666666666",
+              "category": "SessionNotFound"
+            }
+          ],
+          "is_consistent": false
+        }
+      }
+    ],
+    "aggregateCounts": {
+      "sessionStateCounts": [
+        {
+          "name": "zero_counts",
+          "method": "get_session_state_counts",
+          "response": {
+            "response_version": 1,
+            "open": "0",
+            "settled": "0",
+            "cancelled": "0",
+            "expired": "0",
+            "rejected": "0"
+          }
+        },
+        {
+          "name": "global_counts_above_max_safe_integer_and_u64_max",
+          "method": "get_session_state_counts",
+          "response": {
+            "response_version": 1,
+            "open": "9007199254740993",
+            "settled": "9007199254740995",
+            "cancelled": "18446744073709551615",
+            "expired": "18446744073709551614",
+            "rejected": "4294967296"
+          }
+        },
+        {
+          "name": "seller_counts_above_max_safe_integer",
+          "method": "get_seller_session_counts",
+          "seller": "GBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEBGCK",
+          "response": {
+            "response_version": 1,
+            "open": "9007199254740993",
+            "settled": "18446744073709551615",
+            "cancelled": "7",
+            "expired": "2",
+            "rejected": "1"
+          }
+        }
+      ],
+      "buyerSessionCounts": [
+        {
+          "name": "buyer_zero_counts",
+          "buyer": "GAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDASEZ",
+          "response": {
+            "response_version": 1,
+            "open": 0,
+            "total": 0
+          }
+        },
+        {
+          "name": "buyer_u32_max_boundary",
+          "buyer": "GAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDASEZ",
+          "response": {
+            "response_version": 1,
+            "open": 4294967294,
+            "total": 4294967295
+          }
+        }
+      ]
+    },
+    "terminalEvidence": [
+      {
+        "name": "nonterminal_open_session",
+        "sessionIdHex": "7070707070707070707070707070707070707070707070707070707070707070",
+        "response": {
+          "tag": "Nonterminal"
+        }
+      },
+      {
+        "name": "terminal_settled_with_usage_hash",
+        "sessionIdHex": "7171717171717171717171717171717171717171717171717171717171717171",
+        "response": {
+          "tag": "Terminal",
+          "value": {
+            "evidence_version": 1,
+            "status": "Settled",
+            "finalized_ledger": 495000,
+            "usage_hash": "8181818181818181818181818181818181818181818181818181818181818181",
+            "digest": "9191919191919191919191919191919191919191919191919191919191919191"
+          }
+        }
+      },
+      {
+        "name": "terminal_cancelled_without_usage_hash",
+        "sessionIdHex": "7272727272727272727272727272727272727272727272727272727272727272",
+        "response": {
+          "tag": "Terminal",
+          "value": {
+            "evidence_version": 1,
+            "status": "Cancelled",
+            "finalized_ledger": 495001,
+            "usage_hash": null,
+            "digest": "9292929292929292929292929292929292929292929292929292929292929292"
+          }
+        }
+      },
+      {
+        "name": "terminal_expired_at_u32_max_ledger",
+        "sessionIdHex": "7373737373737373737373737373737373737373737373737373737373737373",
+        "response": {
+          "tag": "Terminal",
+          "value": {
+            "evidence_version": 1,
+            "status": "Expired",
+            "finalized_ledger": 4294967295,
+            "usage_hash": null,
+            "digest": "9393939393939393939393939393939393939393939393939393939393939393"
+          }
+        }
+      },
+      {
+        "name": "terminal_rejected_without_usage_hash",
+        "sessionIdHex": "7474747474747474747474747474747474747474747474747474747474747474",
+        "response": {
+          "tag": "Terminal",
+          "value": {
+            "evidence_version": 1,
+            "status": "Rejected",
+            "finalized_ledger": 495002,
+            "usage_hash": null,
+            "digest": "9494949494949494949494949494949494949494949494949494949494949494"
+          }
+        }
+      }
+    ]
+  }
+}

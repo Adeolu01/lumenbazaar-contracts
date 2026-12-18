@@ -463,6 +463,7 @@ fn execute_lifecycle_sequence(ops: &[LifecycleOp]) {
                                 amount,
                                 expires_at,
                                 resource_hash.clone(),
+                                resource_hash.clone(),
                             )
                                 .into_val(&env),
                             sub_invokes: &[MockAuthInvoke {
@@ -473,7 +474,15 @@ fn execute_lifecycle_sequence(ops: &[LifecycleOp]) {
                             }],
                         },
                     }])
-                    .try_create_session(&caller, s, a, &amount, &expires_at, &resource_hash);
+                    .try_create_session(
+                        &caller,
+                        s,
+                        a,
+                        &amount,
+                        &expires_at,
+                        &resource_hash,
+                        &resource_hash,
+                    );
 
                 if let Ok(Ok(sid)) = res {
                     sessions.push(sid);

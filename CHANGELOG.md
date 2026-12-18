@@ -2,7 +2,21 @@
 
 ## Unreleased
 
+### Breaking
+
+- Regenerate `artifacts/spec/upto-session.json`, `artifacts/interface/upto-session-v3.json`, and `bindings/upto-session` to match the committed `contracts/upto-session` v3 interface and contiguous `ContractError` codes 1..=64.
+  Compatibility: breaking for consumers relying on pre-regeneration error code numbering above 37; regenerate bindings against the v3 spec.
+  Migration: [deployment migration guide](docs/deployment-migration.md).
+
 ### Added
+
+- Add frozen TypeScript binding decoding fixtures (`artifacts/interface/session-index-terminal-evidence-fixtures.json`, `bindings/upto-session/src/tests/session_index_terminal_evidence_fixtures.test.ts`, and `scripts/test-binding-session-fixtures.mjs`) covering cursor pages, aggregate session counts, terminal evidence variants, large integer precision, and spec-drift checks in `scripts/generate-bindings.mjs` (#262).
+  Compatibility: additive binding test fixtures and spec-drift validation; existing contract interfaces unchanged.
+  Migration: none.
+
+- Add deterministic ledger close-time skew boundary tests in `contracts/upto-session/src/test.rs`, wall-clock estimate helpers (`ledgerExpiryEstimate.ts`) in the TypeScript bindings explicitly labeled as estimates only, and invariant documentation in `docs/escrow-invariants.md` (#324).
+  Compatibility: additive TypeScript binding estimation helpers and test coverage; on-chain ledger-sequence expiry semantics unchanged.
+  Migration: none.
 
 - Add read-only deployment account and network preflight command (`scripts/testnet/preflight-testnet.mjs`) reporting configuration, network, funding, and artifact readiness before build or deployment.
   Compatibility: additive deployment tooling; deployed contracts unchanged.

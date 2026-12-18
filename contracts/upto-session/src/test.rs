@@ -61,6 +61,10 @@ fn next_idempotency_key(env: &Env) -> BytesN<32> {
     BytesN::from_array(env, &bytes)
 }
 
+fn unique_idempotency_key(env: &Env) -> BytesN<32> {
+    next_idempotency_key(env)
+}
+
 fn create_test_asset(env: &Env, buyer: &Address, amount: i128) -> Address {
     let token_admin = Address::generate(env);
     let asset = env
@@ -99,14 +103,6 @@ fn asset_policy(asset: &Address, max_session_amount: i128) -> AssetPolicy {
         max_asset_exposure: i128::MAX,
         max_buyer_exposure: i128::MAX,
     }
-}
-
-fn next_idempotency_key(env: &Env) -> BytesN<32> {
-    static NEXT: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(1);
-    let n = NEXT.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
-    let mut bytes = [0u8; 32];
-    bytes[..8].copy_from_slice(&n.to_be_bytes());
-    BytesN::from_array(env, &bytes)
 }
 
 fn create_adversarial_token(env: &Env, buyer: &Address, amount: i128) -> Address {
@@ -650,7 +646,6 @@ fn public_interface_is_callable() {
                 max_amount: 100,
                 expires_at_ledger: 10,
                 resource_hash: &resource_hash,
-                idempotency_key: &idempotency_key,
                 sequence: 0,
                 idempotency_key: &idempotency_key,
             },
@@ -2321,7 +2316,7 @@ fn settle_requires_seller_auth() {
     let usage_hash = BytesN::from_array(&env, &[9; 32]);
 
     env.as_contract(&contract_id, || {
-        let _ = storage::write_session(
+        storage::write_session(
             &env,
             &Session {
                 id: session_id.clone(),
@@ -2361,7 +2356,7 @@ fn settle_rejects_wrong_seller_auth() {
     let usage_hash = BytesN::from_array(&env, &[38; 32]);
 
     env.as_contract(&contract_id, || {
-        let _ = storage::write_session(
+        storage::write_session(
             &env,
             &Session {
                 id: session_id.clone(),
@@ -2419,7 +2414,7 @@ fn settle_rejects_finalized_sessions() {
     let cancelled_id = BytesN::from_array(&env, &[11; 32]);
 
     env.as_contract(&contract_id, || {
-        let _ = storage::write_session(
+        storage::write_session(
             &env,
             &Session {
                 id: settled_id.clone(),
@@ -2438,8 +2433,9 @@ fn settle_rejects_finalized_sessions() {
                 resource_scheme_version: 1,
                 usage_scheme_version: Some(1),
             },
-        );
-        let _ = storage::write_session(
+        )
+        .unwrap();
+        storage::write_session(
             &env,
             &Session {
                 id: cancelled_id.clone(),
@@ -3663,7 +3659,7 @@ fn cancel_requires_buyer_auth() {
     let resource_hash = BytesN::from_array(&env, &[2; 32]);
 
     env.as_contract(&contract_id, || {
-        let _ = storage::write_session(
+        storage::write_session(
             &env,
             &Session {
                 id: session_id.clone(),
@@ -3716,7 +3712,7 @@ fn cancel_rejects_already_settled_session() {
     let usage_hash = BytesN::from_array(&env, &[21; 32]);
 
     env.as_contract(&contract_id, || {
-        let _ = storage::write_session(
+        storage::write_session(
             &env,
             &Session {
                 id: session_id.clone(),
@@ -3758,7 +3754,7 @@ fn cancel_rejects_already_cancelled_session() {
     let resource_hash = BytesN::from_array(&env, &[23; 32]);
 
     env.as_contract(&contract_id, || {
-        let _ = storage::write_session(
+        storage::write_session(
             &env,
             &Session {
                 id: session_id.clone(),
@@ -3896,7 +3892,7 @@ fn reject_requires_seller_auth() {
     let resource_hash = BytesN::from_array(&env, &[83; 32]);
 
     env.as_contract(&contract_id, || {
-        let _ = storage::write_session(
+        storage::write_session(
             &env,
             &Session {
                 id: session_id.clone(),
@@ -4243,7 +4239,7 @@ fn preview_settle_detects_undercollateralized_escrow() {
     let session_id = BytesN::from_array(&env, &[93; 32]);
 
     env.as_contract(&contract_id, || {
-        let _ = storage::write_session(
+        storage::write_session(
             &env,
             &Session {
                 id: session_id.clone(),
@@ -4312,7 +4308,7 @@ fn extend_ttl_rejects_cancelled_sessions() {
     let resource_hash = BytesN::from_array(&env, &[27; 32]);
 
     env.as_contract(&contract_id, || {
-        let _ = storage::write_session(
+        storage::write_session(
             &env,
             &Session {
                 id: session_id.clone(),
@@ -4354,7 +4350,7 @@ fn extend_ttl_rejects_settled_sessions() {
     let usage_hash = BytesN::from_array(&env, &[30; 32]);
 
     env.as_contract(&contract_id, || {
-        let _ = storage::write_session(
+        storage::write_session(
             &env,
             &Session {
                 id: session_id.clone(),
@@ -5280,7 +5276,9 @@ fn preview_reduce_session_cap_calculates_exact_refund_and_exposure_reduction() {
     );
     client.settle(&s_id, &100, &usage_hash);
     assert_eq!(
-        client.preview_reduce_session_cap(&s_id, &50).rejection_reason,
+        client
+            .preview_reduce_session_cap(&s_id, &50)
+            .rejection_reason,
         CapReductionRejectionReason::AlreadySettled
     );
 
@@ -5295,7 +5293,9 @@ fn preview_reduce_session_cap_calculates_exact_refund_and_exposure_reduction() {
     );
     client.cancel(&c_id);
     assert_eq!(
-        client.preview_reduce_session_cap(&c_id, &50).rejection_reason,
+        client
+            .preview_reduce_session_cap(&c_id, &50)
+            .rejection_reason,
         CapReductionRejectionReason::AlreadyCancelled
     );
 
@@ -5310,7 +5310,9 @@ fn preview_reduce_session_cap_calculates_exact_refund_and_exposure_reduction() {
     );
     client.reject(&r_id);
     assert_eq!(
-        client.preview_reduce_session_cap(&r_id, &50).rejection_reason,
+        client
+            .preview_reduce_session_cap(&r_id, &50)
+            .rejection_reason,
         CapReductionRejectionReason::AlreadyRejected
     );
 
@@ -5320,9 +5322,18 @@ fn preview_reduce_session_cap_calculates_exact_refund_and_exposure_reduction() {
     let buyer_exposure_before = client.get_buyer_exposure(&buyer, &asset);
 
     client.reduce_session_cap(&session_id, &600);
-    assert_eq!(token.balance(&buyer), balance_before + preview.refund_amount);
-    assert_eq!(client.get_escrow_liability(&asset), liability_before - preview.exposure_reduction);
-    assert_eq!(client.get_buyer_exposure(&buyer, &asset), buyer_exposure_before - preview.exposure_reduction);
+    assert_eq!(
+        token.balance(&buyer),
+        balance_before + preview.refund_amount
+    );
+    assert_eq!(
+        client.get_escrow_liability(&asset),
+        liability_before - preview.exposure_reduction
+    );
+    assert_eq!(
+        client.get_buyer_exposure(&buyer, &asset),
+        buyer_exposure_before - preview.exposure_reduction
+    );
 }
 
 #[test]
@@ -5416,7 +5427,7 @@ fn creation_pause_requires_admin_and_fails_closed_before_transfer() {
 }
 
 #[test]
-fn solvency_query_reports_ordered_mixed_health_with_defined_edge_cases() {
+fn pause_and_resume_creation_lifecycle_and_events() {
     let env = Env::default();
     env.mock_all_auths_allowing_non_root_auth();
     let contract_id = env.register(UptoSessionContract, ());
@@ -6106,4 +6117,348 @@ fn max_session_duration_policy_client_methods_and_near_limit_ledgers() {
         ),
         Err(Ok(ContractError::SessionDurationTooLong))
     );
+}
+
+mod ledger_close_time_skew_tests {
+    use super::*;
+
+    const MIN_CLOSE_TIME_SECS: u64 = 3;
+    const NOMINAL_CLOSE_TIME_SECS: u64 = 5;
+    const MAX_CLOSE_TIME_SECS: u64 = 7;
+
+    /// Deterministic model mirroring `ledgerExpiryEstimate.ts`: computes the
+    /// latest safe pre-expiry client-clock timestamp and earliest safe recovery
+    /// client-clock timestamp from a ledger anchor, close-time range, safety
+    /// margin, and signed client clock skew.
+    fn safe_submission_windows(
+        reference_ledger: u32,
+        reference_ts: u64,
+        expires_at_ledger: u32,
+        safety_margin_ledgers: u32,
+        client_skew_secs: i64,
+    ) -> (u64, u64) {
+        let remaining = expires_at_ledger.saturating_sub(reference_ledger) as u64;
+        let abs_skew = client_skew_secs.unsigned_abs();
+        let safe_pre_ledgers = remaining.saturating_sub(safety_margin_ledgers as u64 + 1);
+        let pre_deadline = reference_ts
+            .saturating_add(safe_pre_ledgers * MIN_CLOSE_TIME_SECS)
+            .saturating_sub(abs_skew);
+        let recovery_earliest = if remaining == 0 {
+            reference_ts.saturating_add(abs_skew)
+        } else {
+            reference_ts
+                .saturating_add((remaining + safety_margin_ledgers as u64) * MAX_CLOSE_TIME_SECS)
+                .saturating_add(abs_skew)
+        };
+        (pre_deadline, recovery_earliest)
+    }
+
+    fn set_ledger_state(env: &Env, sequence: u32, timestamp: u64) {
+        env.ledger().with_mut(|info| {
+            info.sequence_number = sequence;
+            info.timestamp = timestamp;
+        });
+    }
+
+    #[test]
+    fn ledger_close_time_skew_positive_and_negative_never_override_ledger_sequence_expiry() {
+        let env = Env::default();
+        env.mock_all_auths_allowing_non_root_auth();
+        let contract_id = env.register(UptoSessionContract, ());
+        let client = UptoSessionContractClient::new(&env, &contract_id);
+        let admin = Address::generate(&env);
+        let buyer = Address::generate(&env);
+        let seller = Address::generate(&env);
+        let asset = create_test_asset(&env, &buyer, 4_000);
+        let resource_hash = BytesN::from_array(&env, &[91; 32]);
+        let usage_hash = BytesN::from_array(&env, &[92; 32]);
+        initialize_for_asset(&env, &client, &admin, &asset);
+
+        let anchor_ledger: u32 = 10_000;
+        let anchor_ts: u64 = 1_790_000_000;
+        let expires_at: u32 = anchor_ledger + 100;
+        set_ledger_state(&env, anchor_ledger, anchor_ts);
+
+        let settle_session = client.create_session(
+            &buyer,
+            &seller,
+            &asset,
+            &500,
+            &expires_at,
+            &resource_hash,
+            &next_idempotency_key(&env),
+        );
+        let cancel_session = client.create_session(
+            &buyer,
+            &seller,
+            &asset,
+            &500,
+            &expires_at,
+            &resource_hash,
+            &next_idempotency_key(&env),
+        );
+        let reject_session = client.create_session(
+            &buyer,
+            &seller,
+            &asset,
+            &500,
+            &expires_at,
+            &resource_hash,
+            &next_idempotency_key(&env),
+        );
+        let recover_session = client.create_session(
+            &buyer,
+            &seller,
+            &asset,
+            &500,
+            &expires_at,
+            &resource_hash,
+            &next_idempotency_key(&env),
+        );
+
+        // Positive client skew (+300s) and even a far-future ledger timestamp
+        // cannot expire a session at `expires_at_ledger - 1`.
+        for positive_skew in [30_i64, 300_i64] {
+            let far_future_ts =
+                anchor_ts + 100 * MAX_CLOSE_TIME_SECS + positive_skew as u64 + 3_600;
+            set_ledger_state(&env, expires_at - 1, far_future_ts);
+
+            assert_eq!(
+                client.get_recoverability(&recover_session).status,
+                RecoverabilityStatus::NotExpired
+            );
+            assert_eq!(
+                client.try_recover_expired(&recover_session),
+                Err(Ok(ContractError::SessionNotExpired))
+            );
+            let settle_preview = client.preview_settle(&settle_session, &200);
+            assert!(settle_preview.eligible);
+            assert!(!settle_preview.is_expired);
+            let cancel_preview = client.preview_cancel(&cancel_session);
+            assert!(cancel_preview.eligible);
+            assert!(!cancel_preview.is_expired);
+        }
+
+        // All pre-expiry paths succeed at `expires_at - 1` despite extreme future timestamp.
+        client.settle(&settle_session, &200, &usage_hash);
+        client.cancel(&cancel_session);
+        client.reject(&reject_session);
+        assert_eq!(
+            client.get_session(&settle_session).status,
+            SessionStatus::Settled
+        );
+        assert_eq!(
+            client.get_session(&cancel_session).status,
+            SessionStatus::Cancelled
+        );
+        assert_eq!(
+            client.get_session(&reject_session).status,
+            SessionStatus::Rejected
+        );
+
+        // Negative client skew (-300s) and even a backwards/frozen ledger timestamp
+        // cannot keep a session open once `sequence_number == expires_at_ledger`.
+        for negative_skew in [-30_i64, -300_i64] {
+            let frozen_past_ts = anchor_ts.saturating_sub(negative_skew.unsigned_abs());
+            set_ledger_state(&env, expires_at, frozen_past_ts);
+
+            assert_eq!(
+                client.try_settle(&recover_session, &200, &usage_hash),
+                Err(Ok(ContractError::ExpiredSession))
+            );
+            assert_eq!(
+                client.try_cancel(&recover_session),
+                Err(Ok(ContractError::ExpiredSession))
+            );
+            assert_eq!(
+                client.try_reject(&recover_session),
+                Err(Ok(ContractError::ExpiredSession))
+            );
+            assert_eq!(
+                client.try_extend_session_expiry(&recover_session, &(expires_at + 10)),
+                Err(Ok(ContractError::ExpiredSession))
+            );
+            let settle_preview = client.preview_settle(&recover_session, &200);
+            assert!(!settle_preview.eligible);
+            assert!(settle_preview.is_expired);
+            let cancel_preview = client.preview_cancel(&recover_session);
+            assert!(!cancel_preview.eligible);
+            assert!(cancel_preview.is_expired);
+            assert_eq!(
+                client.get_recoverability(&recover_session).status,
+                RecoverabilityStatus::Recoverable
+            );
+        }
+
+        client.recover_expired(&recover_session);
+        assert_eq!(
+            client.get_session(&recover_session).status,
+            SessionStatus::Expired
+        );
+    }
+
+    #[test]
+    fn ledger_close_time_range_earliest_and_latest_safe_submission_windows_match_contract_enforcement(
+    ) {
+        let env = Env::default();
+        env.mock_all_auths_allowing_non_root_auth();
+        let contract_id = env.register(UptoSessionContract, ());
+        let client = UptoSessionContractClient::new(&env, &contract_id);
+        let admin = Address::generate(&env);
+        let buyer = Address::generate(&env);
+        let seller = Address::generate(&env);
+        let asset = create_test_asset(&env, &buyer, 10_000);
+        initialize_for_asset(&env, &client, &admin, &asset);
+
+        let anchor_ledger: u32 = 50_000;
+        let anchor_ts: u64 = 1_790_100_000;
+        let duration_ledgers: u32 = 200;
+        let expires_at: u32 = anchor_ledger + duration_ledgers;
+        let safety_margin: u32 = 2;
+
+        // Exercise positive, zero, and negative client clock skew across all supported
+        // ledger close times (3s fast, 5s nominal, 7s slow).
+        let mut hash_counter: u8 = 1;
+        for skew in [-60_i64, -15, 0, 15, 60] {
+            let (latest_safe_pre_client_ts, earliest_safe_recovery_client_ts) =
+                safe_submission_windows(anchor_ledger, anchor_ts, expires_at, safety_margin, skew);
+            assert!(latest_safe_pre_client_ts < earliest_safe_recovery_client_ts);
+
+            for close_secs in [
+                MIN_CLOSE_TIME_SECS,
+                NOMINAL_CLOSE_TIME_SECS,
+                MAX_CLOSE_TIME_SECS,
+            ] {
+                set_ledger_state(&env, anchor_ledger, anchor_ts);
+                let pre_resource = BytesN::from_array(&env, &[hash_counter; 32]);
+                hash_counter = hash_counter.wrapping_add(1).max(1);
+                let rec_resource = BytesN::from_array(&env, &[hash_counter; 32]);
+                hash_counter = hash_counter.wrapping_add(1).max(1);
+                let pre_session = client.create_session(
+                    &buyer,
+                    &seller,
+                    &asset,
+                    &100,
+                    &expires_at,
+                    &pre_resource,
+                    &next_idempotency_key(&env),
+                );
+                let rec_session = client.create_session(
+                    &buyer,
+                    &seller,
+                    &asset,
+                    &100,
+                    &expires_at,
+                    &rec_resource,
+                    &next_idempotency_key(&env),
+                );
+
+                // Convert the client's latest safe pre-expiry submit timestamp back to
+                // network time (`network_ts = client_ts - skew`) and map to the ledger
+                // reached at `close_secs` per ledger.
+                let pre_network_ts = if skew >= 0 {
+                    latest_safe_pre_client_ts.saturating_sub(skew as u64)
+                } else {
+                    latest_safe_pre_client_ts.saturating_add(skew.unsigned_abs())
+                };
+                let elapsed_pre = pre_network_ts.saturating_sub(anchor_ts);
+                let pre_ledgers_advanced = (elapsed_pre / close_secs) as u32;
+                let pre_arrival_ledger = anchor_ledger + pre_ledgers_advanced;
+                assert!(
+                    pre_arrival_ledger < expires_at,
+                    "safe pre-expiry window must land strictly before expires_at (skew={skew}, close={close_secs})"
+                );
+
+                set_ledger_state(&env, pre_arrival_ledger, pre_network_ts);
+                let pre_usage = BytesN::from_array(&env, &[hash_counter; 32]);
+                hash_counter = hash_counter.wrapping_add(1).max(1);
+                client.settle(&pre_session, &50, &pre_usage);
+                assert_eq!(
+                    client.get_session(&pre_session).status,
+                    SessionStatus::Settled
+                );
+
+                // Convert the client's earliest safe recovery submit timestamp back to
+                // network time and map to the ledger reached at `close_secs` per ledger.
+                let rec_network_ts = if skew >= 0 {
+                    earliest_safe_recovery_client_ts.saturating_sub(skew as u64)
+                } else {
+                    earliest_safe_recovery_client_ts.saturating_add(skew.unsigned_abs())
+                };
+                let elapsed_rec = rec_network_ts.saturating_sub(anchor_ts);
+                let rec_ledgers_advanced = (elapsed_rec / close_secs) as u32;
+                let rec_arrival_ledger = anchor_ledger + rec_ledgers_advanced;
+                assert!(
+                    rec_arrival_ledger >= expires_at,
+                    "safe recovery window must land at or after expires_at (skew={skew}, close={close_secs})"
+                );
+
+                set_ledger_state(&env, rec_arrival_ledger, rec_network_ts);
+                client.recover_expired(&rec_session);
+                assert_eq!(
+                    client.get_session(&rec_session).status,
+                    SessionStatus::Expired
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn ledger_close_time_skew_near_u32_max_expiry_boundary_matches_all_queries_and_transitions() {
+        let env = Env::default();
+        env.mock_all_auths_allowing_non_root_auth();
+        let contract_id = env.register(UptoSessionContract, ());
+        let client = UptoSessionContractClient::new(&env, &contract_id);
+        let admin = Address::generate(&env);
+        let buyer = Address::generate(&env);
+        let seller = Address::generate(&env);
+        let asset = create_test_asset(&env, &buyer, 1_000);
+        let resource_hash = BytesN::from_array(&env, &[95; 32]);
+        let usage_hash = BytesN::from_array(&env, &[96; 32]);
+        initialize_for_asset(&env, &client, &admin, &asset);
+
+        let anchor_ledger: u32 = 100_000_000;
+        let expires_at: u32 = anchor_ledger + validation::MAX_SESSION_DURATION_LEDGERS;
+        set_ledger_state(&env, anchor_ledger, 1_900_000_000);
+
+        let session_id = client.create_session(
+            &buyer,
+            &seller,
+            &asset,
+            &250,
+            &expires_at,
+            &resource_hash,
+            &next_idempotency_key(&env),
+        );
+
+        // One ledger before max-duration expiry with extreme future timestamp: still open and non-recoverable.
+        set_ledger_state(&env, expires_at - 1, u64::MAX - 1);
+        assert_eq!(
+            client.get_recoverability(&session_id).status,
+            RecoverabilityStatus::NotExpired
+        );
+        assert!(client.preview_settle(&session_id, &100).eligible);
+        assert_eq!(
+            client.try_recover_expired(&session_id),
+            Err(Ok(ContractError::SessionNotExpired))
+        );
+
+        // Exactly at max-duration expiry with zero timestamp: expired and recoverable.
+        set_ledger_state(&env, expires_at, 0);
+        assert!(!client.preview_settle(&session_id, &100).eligible);
+        assert!(client.preview_settle(&session_id, &100).is_expired);
+        assert_eq!(
+            client.try_settle(&session_id, &100, &usage_hash),
+            Err(Ok(ContractError::ExpiredSession))
+        );
+        assert_eq!(
+            client.get_recoverability(&session_id).status,
+            RecoverabilityStatus::Recoverable
+        );
+        client.recover_expired(&session_id);
+        assert_eq!(
+            client.get_session(&session_id).status,
+            SessionStatus::Expired
+        );
+    }
 }
