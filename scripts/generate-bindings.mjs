@@ -74,6 +74,10 @@ copyFileSync(
   join(repoRoot, "scripts", "templates", "clientValidation.ts"),
   join(outputDir, "src", "clientValidation.ts"),
 );
+copyFileSync(
+  join(repoRoot, "scripts", "templates", "cursorIterator.ts"),
+  join(outputDir, "src", "cursorIterator.ts"),
+);
 
 const bindingPath = join(outputDir, "src", "index.ts");
 const binding = readFileSync(bindingPath, "utf8");
@@ -120,6 +124,10 @@ if (!canonicalBinding.includes(simulationExport)) {
 const clientValidationExport = 'export * from "./clientValidation.js";';
 if (!canonicalBinding.includes(clientValidationExport)) {
   canonicalBinding = `${canonicalBinding.trimEnd()}\n${clientValidationExport}\n`;
+}
+const cursorIteratorExport = 'export * from "./cursorIterator.js";';
+if (!canonicalBinding.includes(cursorIteratorExport)) {
+  canonicalBinding = `${canonicalBinding.trimEnd()}\n${cursorIteratorExport}\n`;
 }
 writeFileSync(bindingPath, canonicalBinding, "utf8");
 

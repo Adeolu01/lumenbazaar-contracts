@@ -812,6 +812,11 @@ export function generateBindingApiReference({
   lines.push("| `parseCanonicalUsageReceipt(json)` | `src/usageReceipt.ts` | Validates and parses a canonical v1 usage receipt JSON string. |");
   lines.push("| `decodeContractError(error)` | `src/contractErrors.ts` | Decodes thrown, simulated, or RPC failures into `contract`, `unknown_contract`, `malformed_contract`, `host`, or `other`. |");
   lines.push("| `isContractError(error, name)` | `src/contractErrors.ts` | Type-safe predicate matching a known `ContractErrorName`. |");
+  lines.push("| `resolveCursorPageLimit(pageSize, maxPageSize)` | `src/cursorIterator.ts` | Validates and clamps requested cursor page sizes so calls never exceed the contract maximum. |");
+  lines.push("| `iterateCursorPages(fetchPage, options)` | `src/cursorIterator.ts` | Lazily iterates bounded cursor pages without extra RPC calls on early termination and surfaces decoded contract cursor errors. |");
+  lines.push("| `iterateCursorItems(fetchPage, options)` | `src/cursorIterator.ts` | Lazily iterates individual items across bounded cursor pages while preserving page bounds and early-exit semantics. |");
+  lines.push("| `collectCursorItems(fetchPage, options)` | `src/cursorIterator.ts` | Collects bounded cursor items into an array with page-bound, `maxItems`, `maxPages`, and `AbortSignal` enforcement. |");
+  lines.push("| `CursorPaginationError` / `isCursorPaginationError(error)` | `src/cursorIterator.ts` | Typed error class and guard surfacing cursor validation, stalled-cursor, and decoded contract/host/RPC failures. |");
   lines.push("");
   lines.push(evidenceReadme.trimEnd());
   lines.push("");

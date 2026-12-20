@@ -204,6 +204,22 @@ client from deployment metadata. It rejects malformed or mismatched contract
 IDs and passphrases before RPC use. Custom networks must provide both a
 manifest SHA-256 and an explicit stable `networkId`.
 
+## Cursor iteration helpers
+
+Use `iterateCursorPages`, `iterateCursorItems`, `collectCursorItems`, and
+`resolveCursorPageLimit` (from `src/cursorIterator.ts`, copied from
+`scripts/templates/cursorIterator.ts`) to iterate over bounded contract cursor
+APIs without hand-rolling cursor state:
+
+- Requested page sizes are validated and clamped to `maxPageSize` (defaults to
+  `DEFAULT_MAX_CURSOR_PAGE_SIZE = 10`) so helpers never issue a request above
+  the contract maximum.
+- Breaking out of a `for await` loop or reaching `maxItems` stops immediately
+  without performing any extra RPC call.
+- Contract cursor/limit failures (`AssembledTransaction<Result<Page>>`,
+  `Result<Page>`, or thrown simulation/RPC errors) are surfaced as typed
+  `CursorPaginationError` instances with `decodeContractError` metadata.
+
 As long as your editor is configured to show JavaScript/TypeScript documentation, you can pause your typing at that `|` to get a list of all exports and inline-documentation for each. It exports a separate [async](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function) function for each method in the smart contract, with documentation for each generated from the comments the contract's author included in the original source code.
 
 <!-- lumenbazaar:transaction-evidence (appended by scripts/generate-bindings.mjs; edit scripts/templates/README.transactionEvidence.md) -->

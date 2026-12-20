@@ -4,6 +4,10 @@
 
 ### Added
 
+- Add typed async cursor iterator helpers (`iterateCursorPages`, `iterateCursorItems`, `collectCursorItems`, `resolveCursorPageLimit`, and `CursorPaginationError`) to generated TypeScript bindings (`bindings/upto-session/src/cursorIterator.ts`, templated from `scripts/templates/cursorIterator.ts`) with page-bound enforcement, early-termination safety, and decoded contract error surfacing.
+  Compatibility: additive TypeScript binding exports; on-chain contract interfaces are unchanged.
+  Migration: none.
+
 - Add read-only deployment account and network preflight command (`scripts/testnet/preflight-testnet.mjs`) reporting configuration, network, funding, and artifact readiness before build or deployment.
   Compatibility: additive deployment tooling; deployed contracts unchanged.
   Migration: none.

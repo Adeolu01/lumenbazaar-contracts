@@ -227,6 +227,7 @@ jobs:
           node scripts/test-binding-client-validation.mjs
           node scripts/smoke-upto-session-bindings.mjs
           node --test scripts/test-contract-errors.mjs
+          node --test scripts/test-cursor-iterator.mjs
           node --test scripts/test-transaction-evidence.mjs
 
       - name: Check usage receipt commitments
