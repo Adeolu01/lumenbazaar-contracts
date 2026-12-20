@@ -4,6 +4,14 @@
 
 ### Added
 
+- Add TTL extension resource budget measurements and regression guardrails for `upto-session`
+  covering single-session, instance, and maximum-batch recovery TTL extension paths at configured
+  bounds (`contracts/upto-session/src/ttl_test.rs`, `artifacts/resource-usage/ttl-extension.*`,
+  `scripts/report-ttl-resource-usage.mjs`, `scripts/check-ttl-resource-budgets.mjs`).
+  Compatibility: test coverage, resource artifacts, and validation tooling; existing contract
+  behavior is unchanged.
+  Migration: none.
+
 - Add read-only deployment account and network preflight command (`scripts/testnet/preflight-testnet.mjs`) reporting configuration, network, funding, and artifact readiness before build or deployment.
   Compatibility: additive deployment tooling; deployed contracts unchanged.
   Migration: none.

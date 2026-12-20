@@ -75,11 +75,6 @@ impl Lifecycle {
     }
 
     fn create(&self, expires_at_ledger: u32) -> BytesN<32> {
-        static NEXT_IDEMPOTENCY: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(1);
-        let n = NEXT_IDEMPOTENCY.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let mut key = [0u8; 32];
-        key[..8].copy_from_slice(&n.to_be_bytes());
         self.client().create_session(
             &self.buyer,
             &self.seller,
@@ -88,7 +83,6 @@ impl Lifecycle {
             &expires_at_ledger,
             &BytesN::from_array(&self.env, &[7; 32]),
             &self.next_key(),
-            &unique_idempotency_key(&self.env),
         )
     }
 
@@ -479,7 +473,6 @@ fn sr9_missing_instance_config_blocks_creation_and_admin_but_not_exits() {
             &EXPIRY,
             &BytesN::from_array(&h.env, &[7; 32]),
             &h.next_key(),
-            &unique_idempotency_key(&h.env),
         ),
         Err(Ok(ContractError::NotInitialized))
     );

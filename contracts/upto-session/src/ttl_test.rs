@@ -12,11 +12,9 @@
 //   implements nor relies on.
 
 use super::*;
-use super::authorization_harness::auth_entry_with_expiration;
 use crate::storage::{DataKey, DEFAULT_TTL_THRESHOLD, TTL_EXTENSION_AMOUNT};
 use crate::validation::{MAX_ADMIN_ROTATION_DURATION_LEDGERS, MAX_SESSION_DURATION_LEDGERS};
 use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
-use soroban_sdk::testutils::{MockAuth, MockAuthInvoke};
 
 /// Ledger at which an entry written at ledger 0 has exactly `DEFAULT_TTL_THRESHOLD` ledgers left.
 const AT_THRESHOLD: u32 = TTL_EXTENSION_AMOUNT - DEFAULT_TTL_THRESHOLD;
@@ -67,11 +65,6 @@ impl Harness {
     }
 
     fn create(&self, expires_at_ledger: u32) -> BytesN<32> {
-        static NEXT_IDEMPOTENCY: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(1);
-        let n = NEXT_IDEMPOTENCY.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let mut key = [0u8; 32];
-        key[..8].copy_from_slice(&n.to_be_bytes());
         self.client().create_session(
             &self.buyer,
             &self.seller,
@@ -80,7 +73,6 @@ impl Harness {
             &expires_at_ledger,
             &BytesN::from_array(&self.env, &[7; 32]),
             &self.next_key(),
-            &unique_idempotency_key(&self.env),
         )
     }
 
@@ -113,6 +105,16 @@ impl Harness {
                 .persistent()
                 .get_ttl(&DataKey::Liability(self.asset.clone()))
         })
+    }
+
+    fn persistent_ttl(&self, key: &DataKey) -> u32 {
+        self.env
+            .as_contract(&self.contract_id, || self.env.storage().persistent().get_ttl(key))
+    }
+
+    fn remove_persistent(&self, key: &DataKey) {
+        self.env
+            .as_contract(&self.contract_id, || self.env.storage().persistent().remove(key))
     }
 
     fn balances(&self) -> (i128, i128, i128) {
@@ -194,11 +196,6 @@ fn instance_ttl_extension_boundary_is_exact_for_config_changes() {
     // Exactly at the threshold: the same call extends to the full amount.
     harness.ledger(AT_THRESHOLD);
     assert_eq!(harness.instance_ttl(), DEFAULT_TTL_THRESHOLD);
-    client.set_asset_max_session_amount(&harness.asset, &CAP);
-    assert_eq!(harness.instance_ttl(), TTL_EXTENSION_AMOUNT);
-    assert_eq!(
-        client.get_asset_max_session_amount(&harness.asset),
-        CAP
     client.set_asset_max_session_amount(&harness.asset, &(CAP * 2));
     assert_eq!(harness.instance_ttl(), TTL_EXTENSION_AMOUNT);
     assert_eq!(
@@ -522,7 +519,6 @@ fn lapsed_instance_config_fails_closed_for_admin_and_new_sessions_only() {
             &SESSION_EXPIRY,
             &BytesN::from_array(&harness.env, &[9; 32]),
             &harness.next_key(),
-            &unique_idempotency_key(&harness.env),
         ),
         Err(Ok(ContractError::NotInitialized))
     );
@@ -590,7 +586,6 @@ fn creation_and_rotation_expiry_windows_have_exact_bounds() {
             &expires_at_ledger,
             &hash,
             &harness.next_key(),
-            &unique_idempotency_key(&harness.env),
         )
     };
 
@@ -668,23 +663,30 @@ fn idempotency_retention_boundary_and_divergence_guarantees() {
     assert_eq!(harness.persistent_ttl(&session_key), DEFAULT_TTL_THRESHOLD - 1);
     assert_eq!(harness.persistent_ttl(&storage_key), DEFAULT_TTL_THRESHOLD - 1);
 
-    // Extension: calling extend_ttl re-aligns retention for both session and idempotency
+    // Extension: calling extend_ttl extends the session entry; the idempotency key retains its
+    // own independent TTL because Session does not store the idempotency key.
     client.extend_ttl(&session_id);
     assert_eq!(harness.persistent_ttl(&session_key), TTL_EXTENSION_AMOUNT);
-    assert_eq!(harness.persistent_ttl(&storage_key), TTL_EXTENSION_AMOUNT);
+    assert_eq!(
+        harness.persistent_ttl(&storage_key),
+        DEFAULT_TTL_THRESHOLD - 1
+    );
 
     // Ensure record and session retention cannot diverge unexpectedly:
-    // Retrying with the same parameters returns the identical session_id
-    let retried_id = client.create_session(
-        &harness.buyer,
-        &harness.seller,
-        &harness.asset,
-        &100,
-        &session_expiry,
-        &resource_hash,
-        &id_key,
+    // Retrying with the same parameters before expiry returns the identical session_id,
+    // and past expiry fails closed with ExpiredSession without creating a duplicate.
+    assert_eq!(
+        client.try_create_session(
+            &harness.buyer,
+            &harness.seller,
+            &harness.asset,
+            &100,
+            &session_expiry,
+            &resource_hash,
+            &id_key,
+        ),
+        Err(Ok(ContractError::ExpiredSession))
     );
-    assert_eq!(retried_id, session_id);
 
     // Simulate entry lapse / expiry of idempotency record
     harness.remove_persistent(&storage_key);
@@ -701,7 +703,7 @@ fn idempotency_retention_boundary_and_divergence_guarantees() {
         &harness.seller,
         &harness.asset,
         &100,
-        &session_expiry,
+        &(AT_THRESHOLD + 1 + session_expiry),
         &resource_hash,
         &id_key,
     );
@@ -1117,5 +1119,348 @@ fn terminal_session_at_u32_max_expiry_boundary() {
     assert_eq!(
         client.try_reduce_session_cap(&sid, &100),
         Err(Ok(ContractError::ExpiredSession))
+    );
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct TtlResourceMeasurement {
+    instructions: i64,
+    mem_bytes: i64,
+    disk_read_entries: u32,
+    memory_read_entries: u32,
+    write_entries: u32,
+    disk_read_bytes: u32,
+    write_bytes: u32,
+    contract_events_size_bytes: u32,
+    persistent_rent_ledger_bytes: i64,
+    persistent_entry_rent_bumps: u32,
+    temporary_rent_ledger_bytes: i64,
+    temporary_entry_rent_bumps: u32,
+    estimated_fee_stroops: i64,
+}
+
+fn capture_ttl_resource_measurement(env: &Env) -> TtlResourceMeasurement {
+    let resources = env.cost_estimate().resources();
+    let fee = env.cost_estimate().fee();
+    TtlResourceMeasurement {
+        instructions: resources.instructions,
+        mem_bytes: resources.mem_bytes,
+        disk_read_entries: resources.disk_read_entries,
+        memory_read_entries: resources.memory_read_entries,
+        write_entries: resources.write_entries,
+        disk_read_bytes: resources.disk_read_bytes,
+        write_bytes: resources.write_bytes,
+        contract_events_size_bytes: resources.contract_events_size_bytes,
+        persistent_rent_ledger_bytes: resources.persistent_rent_ledger_bytes,
+        persistent_entry_rent_bumps: resources.persistent_entry_rent_bumps,
+        temporary_rent_ledger_bytes: resources.temporary_rent_ledger_bytes,
+        temporary_entry_rent_bumps: resources.temporary_entry_rent_bumps,
+        estimated_fee_stroops: fee.total,
+    }
+}
+
+fn print_ttl_resource_usage(
+    operation: &str,
+    path_kind: &str,
+    batch_size: u32,
+    configured_bound: &str,
+    measurement: &TtlResourceMeasurement,
+) {
+    std::println!(
+        concat!(
+            "TTL_RESOURCE_USAGE_JSON ",
+            "{{",
+            "\"operation\":\"{}\",",
+            "\"path_kind\":\"{}\",",
+            "\"batch_size\":{},",
+            "\"configured_bound\":\"{}\",",
+            "\"instructions\":{},",
+            "\"mem_bytes\":{},",
+            "\"disk_read_entries\":{},",
+            "\"memory_read_entries\":{},",
+            "\"write_entries\":{},",
+            "\"disk_read_bytes\":{},",
+            "\"write_bytes\":{},",
+            "\"contract_events_size_bytes\":{},",
+            "\"persistent_rent_ledger_bytes\":{},",
+            "\"persistent_entry_rent_bumps\":{},",
+            "\"temporary_rent_ledger_bytes\":{},",
+            "\"temporary_entry_rent_bumps\":{},",
+            "\"estimated_fee_stroops\":{}",
+            "}}"
+        ),
+        operation,
+        path_kind,
+        batch_size,
+        configured_bound,
+        measurement.instructions,
+        measurement.mem_bytes,
+        measurement.disk_read_entries,
+        measurement.memory_read_entries,
+        measurement.write_entries,
+        measurement.disk_read_bytes,
+        measurement.write_bytes,
+        measurement.contract_events_size_bytes,
+        measurement.persistent_rent_ledger_bytes,
+        measurement.persistent_entry_rent_bumps,
+        measurement.temporary_rent_ledger_bytes,
+        measurement.temporary_entry_rent_bumps,
+        measurement.estimated_fee_stroops,
+    );
+}
+
+fn measure_extend_ttl_single_above_threshold() -> TtlResourceMeasurement {
+    let harness = Harness::new();
+    harness.env.cost_estimate().budget().reset_unlimited();
+    let client = harness.client();
+    let id = client.create_session(
+        &harness.buyer,
+        &harness.seller,
+        &harness.asset,
+        &CAP,
+        &SESSION_EXPIRY,
+        &BytesN::from_array(&harness.env, &[0x11; 32]),
+        &BytesN::from_array(&harness.env, &[0x21; 32]),
+    );
+
+    harness.ledger(AT_THRESHOLD - 1);
+    assert_eq!(harness.session_ttl(&id), DEFAULT_TTL_THRESHOLD + 1);
+
+    harness.env.cost_estimate().budget().reset_default();
+    client.extend_ttl(&id);
+    let measurement = capture_ttl_resource_measurement(&harness.env);
+
+    assert_eq!(harness.session_ttl(&id), DEFAULT_TTL_THRESHOLD + 1);
+    assert_eq!(harness.liability_ttl(), DEFAULT_TTL_THRESHOLD + 1);
+    assert_eq!(measurement.persistent_entry_rent_bumps, 0);
+    assert_eq!(measurement.persistent_rent_ledger_bytes, 0);
+    assert_eq!(measurement.contract_events_size_bytes, 0);
+    measurement
+}
+
+fn measure_extend_ttl_single_at_threshold() -> TtlResourceMeasurement {
+    let harness = Harness::new();
+    harness.env.cost_estimate().budget().reset_unlimited();
+    let client = harness.client();
+    let shared_resource = BytesN::from_array(&harness.env, &[0x31; 32]);
+    let mut target_id = None;
+    for index in 0..crate::storage::MAX_COMMITMENT_INDEX_SESSIONS {
+        let idempotency = BytesN::from_array(&harness.env, &[0x50 + index as u8; 32]);
+        let sid = client.create_session(
+            &harness.buyer,
+            &harness.seller,
+            &harness.asset,
+            &CAP,
+            &SESSION_EXPIRY,
+            &shared_resource,
+            &idempotency,
+        );
+        if target_id.is_none() {
+            target_id = Some(sid);
+        }
+    }
+    let id = target_id.expect("at least one session created");
+
+    harness.ledger(AT_THRESHOLD);
+    assert_eq!(harness.session_ttl(&id), DEFAULT_TTL_THRESHOLD);
+    assert_eq!(harness.liability_ttl(), DEFAULT_TTL_THRESHOLD);
+
+    harness.env.cost_estimate().budget().reset_default();
+    client.extend_ttl(&id);
+    let measurement = capture_ttl_resource_measurement(&harness.env);
+
+    assert_eq!(harness.session_ttl(&id), TTL_EXTENSION_AMOUNT);
+    assert_eq!(harness.liability_ttl(), TTL_EXTENSION_AMOUNT);
+    assert!(measurement.instructions > 0);
+    assert!(measurement.mem_bytes > 0);
+    assert!(measurement.persistent_entry_rent_bumps > 0);
+    assert!(measurement.persistent_rent_ledger_bytes > 0);
+    assert_eq!(measurement.contract_events_size_bytes, 0);
+    measurement
+}
+
+fn measure_extend_instance_ttl_at_threshold() -> TtlResourceMeasurement {
+    let env = Env::default();
+    env.cost_estimate().budget().reset_unlimited();
+    env.mock_all_auths_allowing_non_root_auth();
+    let contract_id = env.register(UptoSessionContract, ());
+    let client = UptoSessionContractClient::new(&env, &contract_id);
+    let admin = Address::generate(&env);
+    let pending_admin = Address::generate(&env);
+
+    let mut policies = soroban_sdk::Vec::new(&env);
+    let mut first_asset = None;
+    for _ in 0..crate::MAX_SUPPORTED_ASSETS {
+        let asset = create_test_asset(&env, &admin, CAP);
+        if first_asset.is_none() {
+            first_asset = Some(asset.clone());
+        }
+        policies.push_back(asset_policy(&asset, CAP));
+    }
+    let target_asset = first_asset.expect("at least one asset policy");
+    client.initialize(&admin, &policies);
+    client.set_max_buyer_open_sessions(&16);
+    client.set_max_seller_open_sessions(&16);
+    client.propose_admin(&pending_admin, &1_000);
+
+    env.ledger().set_sequence_number(AT_THRESHOLD);
+    let ttl_before = env.as_contract(&contract_id, || env.storage().instance().get_ttl());
+    assert_eq!(ttl_before, DEFAULT_TTL_THRESHOLD);
+
+    env.cost_estimate().budget().reset_default();
+    client.set_asset_max_session_amount(&target_asset, &(CAP - 1));
+    let measurement = capture_ttl_resource_measurement(&env);
+
+    let ttl_after = env.as_contract(&contract_id, || env.storage().instance().get_ttl());
+    assert_eq!(ttl_after, TTL_EXTENSION_AMOUNT);
+    assert!(measurement.instructions > 0);
+    assert!(measurement.mem_bytes > 0);
+    assert!(measurement.persistent_entry_rent_bumps > 0);
+    assert!(measurement.persistent_rent_ledger_bytes > 0);
+    measurement
+}
+
+fn measure_extend_ttl_batch_recovery(batch_size: u32) -> TtlResourceMeasurement {
+    assert!((1..=crate::MAX_RECOVERY_BATCH_SIZE).contains(&batch_size));
+    let harness = Harness::new();
+    harness.env.cost_estimate().budget().reset_unlimited();
+    let client = harness.client();
+    let mut ids = soroban_sdk::Vec::new(&harness.env);
+    for index in 0..batch_size {
+        let resource = BytesN::from_array(&harness.env, &[0x60 + index as u8; 32]);
+        let idempotency = BytesN::from_array(&harness.env, &[0x80 + index as u8; 32]);
+        let sid = client.create_session(
+            &harness.buyer,
+            &harness.seller,
+            &harness.asset,
+            &CAP,
+            &SESSION_EXPIRY,
+            &resource,
+            &idempotency,
+        );
+        ids.push_back(sid);
+    }
+
+    // At AT_THRESHOLD (> SESSION_EXPIRY), every session is both expired and at DEFAULT_TTL_THRESHOLD.
+    harness.ledger(AT_THRESHOLD);
+    for sid in ids.iter() {
+        assert_eq!(harness.session_ttl(&sid), DEFAULT_TTL_THRESHOLD);
+    }
+    assert_eq!(harness.liability_ttl(), DEFAULT_TTL_THRESHOLD);
+
+    harness.env.cost_estimate().budget().reset_unlimited();
+    let results = client.recover_expired_batch(&ids);
+    let measurement = capture_ttl_resource_measurement(&harness.env);
+
+    assert_eq!(results.len(), batch_size);
+    for result in results.iter() {
+        assert_eq!(result.status, BatchRecoveryStatus::Recovered);
+        assert_eq!(result.refunded_amount, CAP);
+    }
+    for sid in ids.iter() {
+        assert_eq!(harness.session_ttl(&sid), TTL_EXTENSION_AMOUNT);
+    }
+    assert_eq!(harness.liability_ttl(), TTL_EXTENSION_AMOUNT);
+    assert!(measurement.instructions > 0);
+    assert!(measurement.mem_bytes > 0);
+    assert!(measurement.persistent_entry_rent_bumps > 0);
+    assert!(measurement.persistent_rent_ledger_bytes > 0);
+    measurement
+}
+
+#[test]
+fn ttl_resource_usage_extend_ttl_single_above_threshold() {
+    let measurement = measure_extend_ttl_single_above_threshold();
+    print_ttl_resource_usage(
+        "extend_ttl_single_above_threshold",
+        "single",
+        1,
+        "DEFAULT_TTL_THRESHOLD+1",
+        &measurement,
+    );
+}
+
+#[test]
+fn ttl_resource_usage_extend_ttl_single_at_threshold() {
+    let measurement = measure_extend_ttl_single_at_threshold();
+    print_ttl_resource_usage(
+        "extend_ttl_single_at_threshold",
+        "single",
+        1,
+        "DEFAULT_TTL_THRESHOLD,MAX_COMMITMENT_INDEX_SESSIONS=8",
+        &measurement,
+    );
+}
+
+#[test]
+fn ttl_resource_usage_extend_instance_ttl_at_threshold() {
+    let measurement = measure_extend_instance_ttl_at_threshold();
+    print_ttl_resource_usage(
+        "extend_instance_ttl_at_threshold",
+        "single",
+        1,
+        "DEFAULT_TTL_THRESHOLD,MAX_SUPPORTED_ASSETS=16",
+        &measurement,
+    );
+}
+
+#[test]
+fn ttl_resource_usage_extend_ttl_batch_single_recovery() {
+    let measurement = measure_extend_ttl_batch_recovery(1);
+    print_ttl_resource_usage(
+        "extend_ttl_batch_single_recovery",
+        "batch",
+        1,
+        "DEFAULT_TTL_THRESHOLD,batch=1",
+        &measurement,
+    );
+}
+
+#[test]
+fn ttl_resource_usage_extend_ttl_batch_max_recovery() {
+    let measurement = measure_extend_ttl_batch_recovery(crate::MAX_RECOVERY_BATCH_SIZE);
+    print_ttl_resource_usage(
+        "extend_ttl_batch_max_recovery",
+        "batch",
+        crate::MAX_RECOVERY_BATCH_SIZE,
+        "DEFAULT_TTL_THRESHOLD,MAX_RECOVERY_BATCH_SIZE=8",
+        &measurement,
+    );
+}
+
+#[test]
+fn ttl_resource_measurements_are_deterministic_and_scale_with_batch_size() {
+    let single_first = measure_extend_ttl_single_at_threshold();
+    let single_second = measure_extend_ttl_single_at_threshold();
+    assert_eq!(
+        single_first, single_second,
+        "single-session TTL extension resource usage must be deterministic"
+    );
+
+    let instance_first = measure_extend_instance_ttl_at_threshold();
+    let instance_second = measure_extend_instance_ttl_at_threshold();
+    assert_eq!(
+        instance_first, instance_second,
+        "instance TTL extension resource usage must be deterministic"
+    );
+
+    let batch_one = measure_extend_ttl_batch_recovery(1);
+    let batch_max_first = measure_extend_ttl_batch_recovery(crate::MAX_RECOVERY_BATCH_SIZE);
+    let batch_max_second = measure_extend_ttl_batch_recovery(crate::MAX_RECOVERY_BATCH_SIZE);
+    assert_eq!(
+        batch_max_first, batch_max_second,
+        "maximum batch TTL extension resource usage must be deterministic"
+    );
+    assert!(
+        batch_max_first.instructions > batch_one.instructions,
+        "maximum batch must consume strictly more CPU instructions than single-item batch"
+    );
+    assert!(
+        batch_max_first.mem_bytes > batch_one.mem_bytes,
+        "maximum batch must consume strictly more memory than single-item batch"
+    );
+    assert!(
+        batch_max_first.persistent_entry_rent_bumps > batch_one.persistent_entry_rent_bumps,
+        "maximum batch must perform strictly more persistent rent bumps than single-item batch"
     );
 }

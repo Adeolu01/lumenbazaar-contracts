@@ -18,11 +18,15 @@
 pub mod input;
 
 mod amount;
+mod differential;
+pub mod lifecycle;
 mod multi_asset;
 mod policy;
 mod session;
 
 pub use amount::token_amount;
+pub use differential::{differential, DiffTraceV1};
+pub use lifecycle::LifecycleOp;
 pub use multi_asset::multi_asset;
 pub use policy::policy;
 pub use session::{create, settle, transitions};

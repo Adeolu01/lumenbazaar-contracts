@@ -141,6 +141,12 @@ jobs:
           node --test scripts/lib/resource-budgets.test.mjs
           node scripts/check-resource-budgets.mjs
 
+      - name: Check TTL extension resource budgets
+        run: |
+          node scripts/report-ttl-resource-usage.mjs --check
+          node --test scripts/lib/ttl-resource-budgets.test.mjs
+          node scripts/check-ttl-resource-budgets.mjs
+
       - name: Model-check escrow state machine
         run: cargo test -p escrow-model -- --nocapture
 
