@@ -7,7 +7,12 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { fetchReceipt, rpcCall, verifyTestnetNetwork, writeReceipt } from "./network-receipts.mjs";
 import {
   DEFAULT_RPC_RETRY_POLICY,
+  SequenceRecoveryError,
   classifyRpcError,
+  classifySequenceConflict,
+  executeWithSequenceRecovery,
+  loadAccountSequenceState,
+  publicKey,
   repoRoot,
   sanitizeCliOutput,
   submitTransactionWithRetry,
@@ -56,9 +61,15 @@ export function signTransaction(
 
 // Sends a signed envelope and returns its network receipt. The signed envelope is never written to
 // disk or logs; only the receipt's public fields are kept.
-export async function submitSigned(signed, { redact = [], network = "testnet", retryPolicy } = {}) {
+export async function submitSigned(
+  signed,
+  { redact = [], network = "testnet", retryPolicy, registerEnvelope } = {},
+) {
   const computeHash = (envelope) => stellar(["tx", "hash", "--network", network], envelope, redact);
   const transactionHash = computeHash(signed);
+  if (typeof registerEnvelope === "function") {
+    registerEnvelope({ signedXdr: signed, transactionHash });
+  }
   let lastStderr = "";
   let sentStatus = 0;
 
@@ -84,9 +95,24 @@ export async function submitSigned(signed, { redact = [], network = "testnet", r
       sentStatus = sent.status ?? 1;
       lastStderr = sent.stderr ?? sent.error?.message ?? "";
       if (sent.error || sentStatus !== 0) {
-        const err = new Error(sanitizeCliOutput(lastStderr, redact));
-        err.stderr = lastStderr;
+        const sanitized = sanitizeCliOutput(lastStderr, redact);
+        const err = new Error(sanitized);
+        err.stderr = sanitized;
         err.code = sent.error?.code;
+        err.transactionHash = transactionHash;
+        const seqConflict = classifySequenceConflict(err);
+        if (seqConflict.isSequenceConflict) {
+          throw new SequenceRecoveryError(
+            seqConflict.kind === "stale_account" ? "STALE_ACCOUNT_STATE" : "TX_BAD_SEQ",
+            `Transaction ${transactionHash} rejected due to ${seqConflict.reason}: ${sanitized}`,
+            {
+              transactionHash,
+              stderr: sanitized,
+              conflictKind: seqConflict.kind,
+              cause: err,
+            },
+          );
+        }
         // Only retry if the send failure is explicitly classified as transient RPC/transport.
         // On-ledger or contract failures are terminal and proceed to receipt fetching.
         if (classifyRpcError(err).retryable) {
@@ -103,6 +129,7 @@ export async function submitSigned(signed, { redact = [], network = "testnet", r
     receipt = await fetchReceipt(transactionHash, { timeoutMs: sentStatus === 0 ? 120_000 : 30_000 });
   } catch (error) {
     // Preserve timeout/expiry evidence. A CLI exit code cannot establish finality.
+    error.transactionHash = error.transactionHash ?? transactionHash;
     error.message = `${sanitizeCliOutput(error.message, redact)}; CLI context: ${sanitizeCliOutput(lastStderr, redact)}`;
     throw error;
   }
@@ -110,12 +137,52 @@ export async function submitSigned(signed, { redact = [], network = "testnet", r
   return receipt;
 }
 
-export async function buildSimulateAndSubmit(buildArgs, identity, { includeAuth = true } = {}) {
+export async function buildSimulateAndSubmit(
+  buildArgs,
+  identity,
+  { includeAuth = true, operationName, operationType, recoveryPolicy, accountId } = {},
+) {
   await verifyTestnetNetwork();
-  const xdr = stellar(buildArgs, undefined, [identity]);
-  const simulation = await simulate(xdr);
-  const signed = signTransaction(assembleTransaction(xdr, simulation, { includeAuth, redact: [identity] }), identity);
-  return submitSigned(signed, { redact: [identity] });
+
+  const runOnce = async ({ registerEnvelope } = {}) => {
+    const xdr = stellar(buildArgs, undefined, [identity]);
+    const simulation = await simulate(xdr);
+    const signed = signTransaction(
+      assembleTransaction(xdr, simulation, { includeAuth, redact: [identity] }),
+      identity,
+    );
+    return submitSigned(signed, { redact: [identity], registerEnvelope });
+  };
+
+  if (!operationType) {
+    return runOnce();
+  }
+
+  const resolvedAccountId = accountId ?? publicKey(identity);
+  const outcome = await executeWithSequenceRecovery({
+    operationName: operationName ?? `soroban:${operationType}`,
+    operationType,
+    sourceAccount: identity,
+    network: "testnet",
+    recoveryPolicy,
+    redact: [identity],
+    loadAccountState: () => loadAccountSequenceState({ accountId: resolvedAccountId }),
+    checkTransactionStatus: async (hash) => {
+      try {
+        return await rpcCall("getTransaction", { hash });
+      } catch {
+        return { status: "NOT_FOUND" };
+      }
+    },
+    buildAndSubmit: ({ registerEnvelope }) => runOnce({ registerEnvelope }),
+  });
+
+  if (outcome.alreadyCompleted && outcome.result?.transactionHash && !outcome.result?.schemaVersion) {
+    const receipt = await fetchReceipt(outcome.result.transactionHash);
+    writeReceipt(receipt);
+    return receipt;
+  }
+  return outcome.result;
 }
 
 export function decodeXdr(type, value, redact = []) {

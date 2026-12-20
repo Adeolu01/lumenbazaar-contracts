@@ -89,6 +89,34 @@ Run the resumable deployment tests with:
 node --test scripts/lib/deploy-journal.test.mjs
 ```
 
+## Sequence-number conflict recovery
+
+`scripts/testnet/deploy-testnet.mjs` and `scripts/testnet/initialize-testnet.mjs` recover
+deterministically via `executeWithSequenceRecovery` in `scripts/lib/stellar-cli.mjs` when another
+transaction consumes the source account sequence between simulation and submission:
+
+- Bad-sequence (`tx_bad_seq`, `TxBadSeq`) and stale-account failures are classified explicitly and
+  never trigger blind resubmission of the same signed envelope.
+- Before rebuilding, the runner checks existing transaction/step completion, reloads source account
+  sequence state from Horizon (`loadAccountSequenceState`), and rebuilds only operations explicitly
+  proven safe to retry (`upload-wasm`, `deploy-contract`, `initialize-contract`).
+- Ambiguous submission outcomes (for example, RPC timeouts) inspect the submitted transaction hash
+  and reloaded account sequence before deciding whether to preserve an already-landed receipt,
+  rebuild after a proven concurrent displacement, or fail closed with `AMBIGUOUS_SUBMISSION_OUTCOME`.
+- Completed upload, deploy, and initialize steps with verified receipts are never repeated; their
+  existing transaction evidence is preserved in `deployments/testnet.deploy-journal.json` and
+  `deployments/testnet.json`.
+- Recovery is bounded by `LUMENBAZAAR_SEQ_RECOVERY_MAX_ATTEMPTS` (default `3`),
+  `LUMENBAZAAR_SEQ_RECOVERY_INITIAL_DELAY_MS` (default `250`),
+  `LUMENBAZAAR_SEQ_RECOVERY_MAX_DELAY_MS` (default `2000`), and
+  `LUMENBAZAAR_SEQ_RECOVERY_BACKOFF_FACTOR` (default `2`), with structured redacted operator logs.
+
+Run the sequence-conflict recovery tests with:
+
+```bash
+node --test scripts/lib/stellar-cli.test.mjs
+```
+
 ## Generating public manifests
 
 The deploy and initialize scripts record every transaction hash in the ignored
