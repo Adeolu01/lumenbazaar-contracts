@@ -10,6 +10,8 @@ pub mod conformance;
 #[cfg(feature = "testutils")]
 pub mod decimal_matrix;
 #[cfg(feature = "testutils")]
+pub mod freeze_fixture;
+#[cfg(feature = "testutils")]
 pub mod reentry;
 
 use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, Env, String};
