@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "entryCount": 104,
+    "sha256": "d193095eaf609cff7d1beba18c730d5357dbb5bb2c0abdf41419ca1a0a74c465"
+  },
+  "frozenSpec": {
+    "path": "artifacts/spec/upto-session.json",
+    "entryCount": 115,
+    "sha256": "240c46a92107ba4ae284d7a505602ea796423186eea7ca5e6dc176996f87b08f"
+  }
+}

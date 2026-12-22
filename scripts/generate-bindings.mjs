@@ -143,3 +143,10 @@ writeFileSync(packagePath, `${JSON.stringify(packageJson, null, 2)}\n`, "utf8");
 if (packageLock !== null) {
   writeFileSync(packageLockPath, packageLock, "utf8");
 }
+
+// Record the digest of the canonical embedded spec and the frozen spec it was
+// generated against; `scripts/verify-binding-spec-hash.mjs` checks both.
+execFileSync(process.execPath, [join(repoRoot, "scripts", "verify-binding-spec-hash.mjs"), "--write"], {
+  cwd: repoRoot,
+  stdio: "inherit",
+});
