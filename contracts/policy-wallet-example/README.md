@@ -21,6 +21,18 @@ Spending policies are keyed by agent address and can restrict:
 
 `check_payment` validates a proposed payment without mutating state. `authorize_payment` requires the agent signature and records the amount against the current ledger-day bucket.
 
+## Native Asset Rejection
+
+The example wallet has no special case for the native (XLM) Stellar Asset
+Contract. A payment in the native asset is denied exactly like any asset that is
+not in the agent policy's `allowed_assets` list: `preview_payment` reports
+`AssetNotAllowed`, and `check_payment`, `authorize_payment` and
+`authorize_payment_with_nonce` fail with `PolicyWalletError::AssetNotAllowed`.
+A denial consumes no daily counters and no nonce, so the same nonce remains
+usable for a legitimate request. The native asset is accepted only if the owner
+names it explicitly in the policy. `native_asset_test.rs` covers these cases
+with the public native asset contract IDs for testnet and pubnet.
+
 ## Policy Revisions and Concurrency
 
 Each policy carries a monotonic `revision`. `set_policy(policy, expected_revision)` rejects stale updates with `StaleRevision`; new policies use revision zero as the expectation and are stored at revision one. `create_policy(policy)` is the revision-zero convenience entrypoint, and `get_policy_revision(agent)` returns the current value.
