@@ -785,9 +785,8 @@ fn policy_active_window_status_matches_authorization_and_revocation() {
 }
 
 /// Helper strategy for generating 3 agent policies with distinct limits.
-fn three_agent_policies_strategy() -> impl Strategy<Value = [PolicySpec; 3]> {
-    (policy_strategy(), policy_strategy(), policy_strategy())
-        .prop_map(|(p1, p2, p3)| [p1, p2, p3])
+fn three_agent_policies_strategy() -> impl Strategy<Value = std::vec::Vec<PolicySpec>> {
+    collection::vec(policy_strategy(), 3..=3)
 }
 
 /// Helper strategy for multi-agent interleaved action steps.
