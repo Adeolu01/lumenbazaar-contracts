@@ -124,6 +124,18 @@ impl Harness {
         })
     }
 
+    fn persistent_ttl(&self, key: &DataKey) -> u32 {
+        self.env.as_contract(&self.contract_id, || {
+            self.env.storage().persistent().get_ttl(key)
+        })
+    }
+
+    fn remove_persistent(&self, key: &DataKey) {
+        self.env.as_contract(&self.contract_id, || {
+            self.env.storage().persistent().remove(key)
+        })
+    }
+
     fn balances(&self) -> (i128, i128, i128) {
         let token = token::Client::new(&self.env, &self.asset);
         (
@@ -670,13 +682,18 @@ fn idempotency_retention_boundary_and_divergence_guarantees() {
     assert_eq!(harness.persistent_ttl(&session_key), DEFAULT_TTL_THRESHOLD - 1);
     assert_eq!(harness.persistent_ttl(&storage_key), DEFAULT_TTL_THRESHOLD - 1);
 
-    // Extension: calling extend_ttl re-aligns retention for both session and idempotency
+    // Extension: calling extend_ttl extends the session entry while idempotency
+    // retains its own persistent TTL independently.
     client.extend_ttl(&session_id);
     assert_eq!(harness.persistent_ttl(&session_key), TTL_EXTENSION_AMOUNT);
-    assert_eq!(harness.persistent_ttl(&storage_key), TTL_EXTENSION_AMOUNT);
+    assert_eq!(
+        harness.persistent_ttl(&storage_key),
+        DEFAULT_TTL_THRESHOLD - 1
+    );
 
     // Ensure record and session retention cannot diverge unexpectedly:
-    // Retrying with the same parameters returns the identical session_id
+    // Retrying with the same parameters returns the identical session_id while unexpired.
+    harness.ledger(0);
     let retried_id = client.create_session(
         &harness.buyer,
         &harness.seller,

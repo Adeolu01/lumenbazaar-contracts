@@ -17,7 +17,7 @@ pub use types::{
     BuyerExposureHeadroom, BuyerSessionCount, CancellationPreview, CancellationRejectionReason,
     CapIncreaseProposal, CapIncreaseStatus, CapIncreaseStatusResponse, CapReductionPreview,
     CapReductionRejectionReason, CommitmentDomainMetadata, CommitmentKind, ContractConfiguration,
-    OperationalState, RecoverabilityStatus, SellerExposureHeadroom, Session,
+    OperationalState, RecoverabilityStatus, SellerExposureHeadroom, Session, SessionIdPage,
     SessionIndexAuditResult, SessionIndexMismatch, SessionRecoverability, SessionStateCounts,
     SessionStatus, SessionStatusResponse, SettlementPreview, SettlementRejectionReason,
     SolvencyAssetState, SolvencyStatus, TerminalEvidence, TerminalEvidenceDigest,
@@ -44,6 +44,7 @@ pub const MAX_SESSION_QUERY_BATCH_SIZE: u32 = 8;
 pub const MAX_INDEX_AUDIT_BATCH_SIZE: u32 = 16;
 pub const TERMINAL_EVIDENCE_VERSION: u32 = 1;
 pub const BUYER_SESSION_COUNT_RESPONSE_VERSION: u32 = 1;
+pub const SESSION_ID_PAGE_RESPONSE_VERSION: u32 = 1;
 
 #[contractimpl]
 #[allow(clippy::too_many_arguments)]
@@ -868,6 +869,34 @@ impl UptoSessionContract {
             &kind,
             &commitment,
         ))
+    }
+
+    pub fn get_sessions_by_commitment_page(
+        env: Env,
+        kind: CommitmentKind,
+        commitment: BytesN<32>,
+        cursor: Option<u32>,
+        limit: Option<u32>,
+    ) -> Result<SessionIdPage, ContractError> {
+        if !storage::has_admin(&env) {
+            return Err(ContractError::NotInitialized);
+        }
+        storage::read_sessions_by_commitment_page(&env, &kind, &commitment, cursor, limit)
+    }
+
+    pub fn get_sessions_by_asset(
+        env: Env,
+        asset: Address,
+        cursor: Option<u32>,
+        limit: Option<u32>,
+    ) -> Result<SessionIdPage, ContractError> {
+        if !storage::has_admin(&env) {
+            return Err(ContractError::NotInitialized);
+        }
+        if storage::read_asset_status(&env, &asset).is_none() {
+            return Err(ContractError::UnsupportedAsset);
+        }
+        storage::read_sessions_by_asset_page(&env, &asset, cursor, limit)
     }
 
     #[allow(clippy::too_many_arguments)]

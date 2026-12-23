@@ -2142,6 +2142,25 @@
       "fields": [
         {
           "doc": "",
+          "name": "config_ttl",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "instance_ttl",
+          "type": "u32"
+        }
+      ],
+      "lib": "",
+      "name": "StorageTtlHealth"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
           "name": "example_only",
           "type": "bool"
         },

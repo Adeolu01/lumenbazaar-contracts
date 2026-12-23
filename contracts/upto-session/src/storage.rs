@@ -1,6 +1,6 @@
 use crate::{
     ids, AdminRotation, AssetStatus, CapIncreaseProposal, CommitmentKind, ContractError,
-    OperationalState, Session, SessionStateCounts, SessionStatus,
+    OperationalState, Session, SessionIdPage, SessionStateCounts, SessionStatus,
 };
 use soroban_sdk::{contracttype, Address, BytesN, Env, Vec};
 
@@ -70,9 +70,15 @@ pub enum DataKey {
     Idempotency(Address, BytesN<32>),
     // Persistent bounded list keyed by a versioned, domain-separated digest.
     CommitmentIndex(BytesN<32>),
+    // Persistent total count of sessions indexed for an exact asset address.
+    AssetSessionCount(Address),
+    // Persistent session ID at 0-based creation index for an exact asset address.
+    AssetSession(Address, u32),
 }
 
 pub const MAX_COMMITMENT_INDEX_SESSIONS: u32 = 8;
+pub const MAX_COMMITMENT_PAGE_SIZE: u32 = MAX_COMMITMENT_INDEX_SESSIONS;
+pub const MAX_ASSET_SESSION_PAGE_SIZE: u32 = 16;
 pub const SESSION_STATE_COUNTS_RESPONSE_VERSION: u32 = 1;
 
 pub fn write_storage_layout_version(env: &Env) {
@@ -807,6 +813,14 @@ pub fn extend_session_and_liability_ttl(env: &Env, session: &Session) {
     if env.storage().persistent().has(&seller_state_key) {
         env.storage().persistent().extend_ttl(
             &seller_state_key,
+            DEFAULT_TTL_THRESHOLD,
+            TTL_EXTENSION_AMOUNT,
+        );
+    }
+    let asset_session_count_key = DataKey::AssetSessionCount(session.asset.clone());
+    if env.storage().persistent().has(&asset_session_count_key) {
+        env.storage().persistent().extend_ttl(
+            &asset_session_count_key,
             DEFAULT_TTL_THRESHOLD,
             TTL_EXTENSION_AMOUNT,
         );
