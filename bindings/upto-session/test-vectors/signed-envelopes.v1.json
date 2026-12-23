@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "contractId": "CDA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4CFV6",
+  "assetId": "CCS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LSSM",
+  "sourceSpecSha256": "240c46a92107ba4ae284d7a505602ea796423186eea7ca5e6dc176996f87b08f",
+  "stellarSdkVersion": "17.2.1",
+  "securityNotice": "Synthetic testnet-only golden fixtures. Public keys are derived offline from public domain labels; no operational or funded secret keys are stored.",
+  "vectors": [
+    {
+      "id": "create_session_v1",
+      "operation": "create_session",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "envelopeType": "envelopeTypeTx",
+      "envelopeXdr": "AAAAAgAAAADuc6WAr0gHR+bS76sHKv3lFOoW78V9ZoazEF2CdjUHogABhqAAAADo1KUQAQAAAAEAAAAAZVPxAAAAAABlU/NYAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcEAAAAOY3JlYXRlX3Nlc3Npb24AAAAAAAcAAAASAAAAAAAAAADuc6WAr0gHR+bS76sHKv3lFOoW78V9ZoazEF2CdjUHogAAABIAAAAAAAAAAB03amjju2Ul6qI5kQ9m8EagIMjuB/SHk6FRWCcavvs4AAAAEgAAAAGlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpQAAAAoAAAAAAAAAAAAAAAAATEtAAAAAAwAD0JAAAAANAAAAIBERERERERERERERERERERERERERERERERERERERERERAAAADQAAACAiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIgAAAAAAAAAAAAAAAXY1B6IAAABAtx65XO3NpcvrIYATENTvgPA1DGsKQoZh0a6Fdpyo5Osslg6D5/t7WprHSmGabZn1qzuUG+63JUVFJKwkJGnPCA==",
+      "transactionHash": "008660a534e3e88fb577f9e422c705a3c72e8f55c96a7d4cde8a50e882bd48aa",
+      "expected": {
+        "sourceAccount": "GDXHHJMAV5EAOR7G2LX2WBZK7XSRJ2QW57CX2ZUGWMIF3ATWGUD2ELXL",
+        "sequence": "1000000000001",
+        "fee": "100000",
+        "timebounds": {
+          "minTime": "1700000000",
+          "maxTime": "1700000600"
+        },
+        "memoType": "none",
+        "operationCount": 1,
+        "hostFunction": {
+          "type": "invokeContract",
+          "contractId": "CDA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4CFV6",
+          "functionName": "create_session",
+          "argCount": 7,
+          "argsXdr": [
+            "AAAAEgAAAAAAAAAA7nOlgK9IB0fm0u+rByr95RTqFu/FfWaGsxBdgnY1B6I=",
+            "AAAAEgAAAAAAAAAAHTdqaOO7ZSXqojmRD2bwRqAgyO4H9IeToVFYJxq++zg=",
+            "AAAAEgAAAAGlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpQ==",
+            "AAAACgAAAAAAAAAAAAAAAABMS0A=",
+            "AAAAAwAD0JA=",
+            "AAAADQAAACAREREREREREREREREREREREREREREREREREREREREREQ==",
+            "AAAADQAAACAiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIg=="
+          ]
+        },
+        "signatures": [
+          {
+            "role": "buyer",
+            "publicKey": "GDXHHJMAV5EAOR7G2LX2WBZK7XSRJ2QW57CX2ZUGWMIF3ATWGUD2ELXL",
+            "hintHex": "763507a2",
+            "signatureHex": "b71eb95cedcda5cbeb21801310d4ef80f0350c6b0a428661d1ae85769ca8e4eb2c960e83e7fb7b5a9ac74a619a6d99f5ab3b941beeb725454524ac242469cf08",
+            "signatureBase64": "tx65XO3NpcvrIYATENTvgPA1DGsKQoZh0a6Fdpyo5Osslg6D5/t7WprHSmGabZn1qzuUG+63JUVFJKwkJGnPCA=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "settle_v1",
+      "operation": "settle",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "envelopeType": "envelopeTypeTx",
+      "envelopeXdr": "AAAAAgAAAAAdN2po47tlJeqiOZEPZvBGoCDI7gf0h5OhUVgnGr77OAAB1MAAAAHRqUogAQAAAAEAAAAAZVPxZAAAAABlU/O8AAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcEAAAAGc2V0dGxlAAAAAAADAAAADQAAACAzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMwAAAAoAAAAAAAAAAAAAAAAAExLQAAAADQAAACBERERERERERERERERERERERERERERERERERERERERERAAAAAAAAAAAAAAAARq++zgAAABA41qrtPKySVloBB1J83sCHn93nQjyuwA/o4RCuIDJAMN0gza7d+1Um5mf0joN0beA1/LU+gvEqTxdTPX601vCDw==",
+      "transactionHash": "737f2e0991bcc1a62f551719be45d4b3aa02850847705e632cf5676093c26363",
+      "expected": {
+        "sourceAccount": "GAOTO2TI4O5WKJPKUI4ZCD3G6BDKAIGI5YD7JB4TUFIVQJY2X35TRPF7",
+        "sequence": "2000000000001",
+        "fee": "120000",
+        "timebounds": {
+          "minTime": "1700000100",
+          "maxTime": "1700000700"
+        },
+        "memoType": "none",
+        "operationCount": 1,
+        "hostFunction": {
+          "type": "invokeContract",
+          "contractId": "CDA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4CFV6",
+          "functionName": "settle",
+          "argCount": 3,
+          "argsXdr": [
+            "AAAADQAAACAzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMw==",
+            "AAAACgAAAAAAAAAAAAAAAAATEtA=",
+            "AAAADQAAACBERERERERERERERERERERERERERERERERERERERERERA=="
+          ]
+        },
+        "signatures": [
+          {
+            "role": "seller",
+            "publicKey": "GAOTO2TI4O5WKJPKUI4ZCD3G6BDKAIGI5YD7JB4TUFIVQJY2X35TRPF7",
+            "hintHex": "1abefb38",
+            "signatureHex": "e35aabb4f2b2495968041d49f37b021e7f779d08f2bb003fa38442b880c900c3748336bb77ed549b999fd23a0dd1b780d7f2d4fa0bc4a93c5d4cf5fad35bc20f",
+            "signatureBase64": "41qrtPKySVloBB1J83sCHn93nQjyuwA/o4RCuIDJAMN0gza7d+1Um5mf0joN0beA1/LU+gvEqTxdTPX601vCDw=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "cancel_v1",
+      "operation": "cancel",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "envelopeType": "envelopeTypeTx",
+      "envelopeXdr": "AAAAAgAAAADuc6WAr0gHR+bS76sHKv3lFOoW78V9ZoazEF2CdjUHogABhqAAAADo1KUQAgAAAAEAAAAAZVPxyAAAAABlU/QgAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcEAAAAGY2FuY2VsAAAAAAABAAAADQAAACAzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMwAAAAAAAAAAAAAAAXY1B6IAAABAm2aFCOK30BToamOojiQoiuaAC2HubBvN+2ozx3j8zkKCNSxo+V1FO95QfuntvLrOHxa0Lme8S6cfUrBuAcZACA==",
+      "transactionHash": "068e331f70a53e92653d3d3b206e44989556457bb121bbd5016226fc4af8a636",
+      "expected": {
+        "sourceAccount": "GDXHHJMAV5EAOR7G2LX2WBZK7XSRJ2QW57CX2ZUGWMIF3ATWGUD2ELXL",
+        "sequence": "1000000000002",
+        "fee": "100000",
+        "timebounds": {
+          "minTime": "1700000200",
+          "maxTime": "1700000800"
+        },
+        "memoType": "none",
+        "operationCount": 1,
+        "hostFunction": {
+          "type": "invokeContract",
+          "contractId": "CDA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4CFV6",
+          "functionName": "cancel",
+          "argCount": 1,
+          "argsXdr": [
+            "AAAADQAAACAzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMw=="
+          ]
+        },
+        "signatures": [
+          {
+            "role": "buyer",
+            "publicKey": "GDXHHJMAV5EAOR7G2LX2WBZK7XSRJ2QW57CX2ZUGWMIF3ATWGUD2ELXL",
+            "hintHex": "763507a2",
+            "signatureHex": "9b668508e2b7d014e86a63a88e24288ae6800b61ee6c1bcdfb6a33c778fcce4282352c68f95d453bde507ee9edbcbace1f16b42e67bc4ba71f52b06e01c64008",
+            "signatureBase64": "m2aFCOK30BToamOojiQoiuaAC2HubBvN+2ozx3j8zkKCNSxo+V1FO95QfuntvLrOHxa0Lme8S6cfUrBuAcZACA=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "recover_expired_v1",
+      "operation": "recover_expired",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "envelopeType": "envelopeTypeTx",
+      "envelopeXdr": "AAAAAgAAAAA5srS1wBB97d21ZgXnDAZUQfbL34mk119YHKgbLzMblwABhqAAAAK6fe8wAQAAAAEAAAAAZVPyLAAAAABlU/SEAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcEAAAAPcmVjb3Zlcl9leHBpcmVkAAAAAAEAAAANAAAAIDMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzAAAAAAAAAAAAAAABLzMblwAAAEAA1ysHHun+ya1UUIPqqeb04kf9J8VKw+QjlGiXiLFQSasKnmYwYUk3abZ4kradea7huxdoI4mLZXSxCoLWTxwA",
+      "transactionHash": "a8c49cb52bc927cf60b54752073459c133e21e91009ac9f358950c31ff2691c1",
+      "expected": {
+        "sourceAccount": "GA43FNFVYAIH33O5WVTALZYMAZKED5WL36E2JV27LAOKQGZPGMNZOGPW",
+        "sequence": "3000000000001",
+        "fee": "100000",
+        "timebounds": {
+          "minTime": "1700000300",
+          "maxTime": "1700000900"
+        },
+        "memoType": "none",
+        "operationCount": 1,
+        "hostFunction": {
+          "type": "invokeContract",
+          "contractId": "CDA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4CFV6",
+          "functionName": "recover_expired",
+          "argCount": 1,
+          "argsXdr": [
+            "AAAADQAAACAzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMw=="
+          ]
+        },
+        "signatures": [
+          {
+            "role": "relayer",
+            "publicKey": "GA43FNFVYAIH33O5WVTALZYMAZKED5WL36E2JV27LAOKQGZPGMNZOGPW",
+            "hintHex": "2f331b97",
+            "signatureHex": "00d72b071ee9fec9ad545083eaa9e6f4e247fd27c54ac3e42394689788b15049ab0a9e663061493769b67892b69d79aee1bb176823898b6574b10a82d64f1c00",
+            "signatureBase64": "ANcrBx7p/smtVFCD6qnm9OJH/SfFSsPkI5Rol4ixUEmrCp5mMGFJN2m2eJK2nXmu4bsXaCOJi2V0sQqC1k8cAA=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "propose_admin_v1",
+      "operation": "propose_admin",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "envelopeType": "envelopeTypeTx",
+      "envelopeXdr": "AAAAAgAAAACgEsXHKuJ5d5xcou7xXgDFGR9Gb2fu4B20p0qPeXqoaAACSfAAAAOjUpRAAQAAAAEAAAAAZVPykAAAAABlU/ToAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcEAAAANcHJvcG9zZV9hZG1pbgAAAAAAAAIAAAASAAAAAAAAAAAN9WGqB/dDLtLYIDIYU1N0OAsoMUe1Qdi8dUk7vs9DpQAAAAMABJPgAAAAAAAAAAAAAAABeXqoaAAAAEBKxliLcZcp6103ebCOdC7izZn3xel/8CHXQZqK8JPRz2Hw8t4mLMxHvlQlViImujtzlamNwHajeqGPHu6nptgD",
+      "transactionHash": "f9a04688b234f5090f63ebfd37bbfd86cc485248ad660e5e3242b12957d0c5f0",
+      "expected": {
+        "sourceAccount": "GCQBFROHFLRHS544LSRO54K6ADCRSH2GN5T65YA5WSTUVD3ZPKUGREBE",
+        "sequence": "4000000000001",
+        "fee": "150000",
+        "timebounds": {
+          "minTime": "1700000400",
+          "maxTime": "1700001000"
+        },
+        "memoType": "none",
+        "operationCount": 1,
+        "hostFunction": {
+          "type": "invokeContract",
+          "contractId": "CDA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4CFV6",
+          "functionName": "propose_admin",
+          "argCount": 2,
+          "argsXdr": [
+            "AAAAEgAAAAAAAAAADfVhqgf3Qy7S2CAyGFNTdDgLKDFHtUHYvHVJO77PQ6U=",
+            "AAAAAwAEk+A="
+          ]
+        },
+        "signatures": [
+          {
+            "role": "admin",
+            "publicKey": "GCQBFROHFLRHS544LSRO54K6ADCRSH2GN5T65YA5WSTUVD3ZPKUGREBE",
+            "hintHex": "797aa868",
+            "signatureHex": "4ac6588b719729eb5d3779b08e742ee2cd99f7c5e97ff021d7419a8af093d1cf61f0f2de262ccc47be5425562226ba3b7395a98dc076a37aa18f1eeea7a6d803",
+            "signatureBase64": "SsZYi3GXKetdN3mwjnQu4s2Z98Xpf/Ah10GaivCT0c9h8PLeJizMR75UJVYiJro7c5WpjcB2o3qhjx7up6bYAw=="
+          }
+        ]
+      }
+    },
+    {
+      "id": "extend_session_expiry_cosigned_v1",
+      "operation": "extend_session_expiry",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "envelopeType": "envelopeTypeTx",
+      "envelopeXdr": "AAAAAgAAAADuc6WAr0gHR+bS76sHKv3lFOoW78V9ZoazEF2CdjUHogAB6EgAAADo1KUQAwAAAAEAAAAAZVPy9AAAAABlU/VMAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcEAAAAVZXh0ZW5kX3Nlc3Npb25fZXhwaXJ5AAAAAAAAAgAAAA0AAAAgMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMAAAADAAQyOAAAAAAAAAAAAAAAAnY1B6IAAABAGMCaq8weTxXK91SdGOnqZT0QOnOjV5QybBpF2/SxaSQYNNTVWisJczeDizNqAJ7goadRZpeDZdW25wYYdyQEChq++zgAAABA4oDXsTPoaWD5d41yGhU9qTJd/7oytuSzXEuXbswnnCk3vHXw6YJ6lmqiHFALithAGrkoIunoYXl3aphoyAZYBg==",
+      "transactionHash": "dc85260f2e098a758b4e67906903fe8019b8e4d8177c032caecb217239708142",
+      "expected": {
+        "sourceAccount": "GDXHHJMAV5EAOR7G2LX2WBZK7XSRJ2QW57CX2ZUGWMIF3ATWGUD2ELXL",
+        "sequence": "1000000000003",
+        "fee": "125000",
+        "timebounds": {
+          "minTime": "1700000500",
+          "maxTime": "1700001100"
+        },
+        "memoType": "none",
+        "operationCount": 1,
+        "hostFunction": {
+          "type": "invokeContract",
+          "contractId": "CDA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4CFV6",
+          "functionName": "extend_session_expiry",
+          "argCount": 2,
+          "argsXdr": [
+            "AAAADQAAACAzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMw==",
+            "AAAAAwAEMjg="
+          ]
+        },
+        "signatures": [
+          {
+            "role": "buyer",
+            "publicKey": "GDXHHJMAV5EAOR7G2LX2WBZK7XSRJ2QW57CX2ZUGWMIF3ATWGUD2ELXL",
+            "hintHex": "763507a2",
+            "signatureHex": "18c09aabcc1e4f15caf7549d18e9ea653d103a73a35794326c1a45dbf4b169241834d4d55a2b097337838b336a009ee0a1a75166978365d5b6e706187724040a",
+            "signatureBase64": "GMCaq8weTxXK91SdGOnqZT0QOnOjV5QybBpF2/SxaSQYNNTVWisJczeDizNqAJ7goadRZpeDZdW25wYYdyQECg=="
+          },
+          {
+            "role": "seller",
+            "publicKey": "GAOTO2TI4O5WKJPKUI4ZCD3G6BDKAIGI5YD7JB4TUFIVQJY2X35TRPF7",
+            "hintHex": "1abefb38",
+            "signatureHex": "e280d7b133e86960f9778d721a153da9325dffba32b6e4b35c4b976ecc279c2937bc75f0e9827a966aa21c500b8ad8401ab92822e9e86179776a9868c8065806",
+            "signatureBase64": "4oDXsTPoaWD5d41yGhU9qTJd/7oytuSzXEuXbswnnCk3vHXw6YJ6lmqiHFALithAGrkoIunoYXl3aphoyAZYBg=="
+          }
+        ]
+      }
+    }
+  ]
+}

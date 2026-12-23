@@ -73,6 +73,11 @@ fn key_metadata(key: &DataKey) -> (&'static str, &'static str) {
         DataKey::BuyerExposureCeiling(_) => ("BuyerExposureCeiling", "instance"),
         DataKey::BuyerExposure(_, _) => ("BuyerExposure", "persistent"),
         DataKey::Idempotency(_, _) => ("Idempotency", "persistent"),
+        DataKey::InitConfigDigest => ("InitConfigDigest", "instance"),
+        DataKey::SessionStateCount(_) => ("SessionStateCount", "instance"),
+        DataKey::BuyerTotalSessions(_) => ("BuyerTotalSessions", "persistent"),
+        DataKey::SellerSessionStateCount(_, _) => ("SellerSessionStateCount", "persistent"),
+        DataKey::CommitmentIndex(_) => ("CommitmentIndex", "persistent"),
     }
 }
 

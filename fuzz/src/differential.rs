@@ -372,6 +372,7 @@ pub fn run_differential_trace(trace: &DiffTraceV1) {
                                 cap_amount,
                                 expires_at,
                                 resource_hash.clone(),
+                                resource_hash.clone(),
                             )
                                 .into_val(&env),
                             sub_invokes: &[MockAuthInvoke {
@@ -389,6 +390,7 @@ pub fn run_differential_trace(trace: &DiffTraceV1) {
                         &asset,
                         &cap_amount,
                         &expires_at,
+                        &resource_hash,
                         &resource_hash,
                     );
                 match res {
