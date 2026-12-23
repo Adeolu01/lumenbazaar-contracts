@@ -4,6 +4,38 @@
 
 ### Added
 
+- Add a TypeScript declaration strictness gate for the `upto-session` binding support modules
+  (`scripts/check-binding-declarations.mjs`, `bindings/upto-session/tsconfig.strict.json`): the
+  hand-maintained modules must type-check under `strict`, expose no `any` in emitted `.d.ts` files
+  and be re-exported from `dist/index.d.ts`. Failures list file, line and rule and exit non-zero.
+  Compatibility: additive tooling; the generated contract client and the public contract interface
+  are unchanged. Migration: none.
+
+- Make the binding hashing helpers browser-safe: `authorizationEntryDigest` and `resumeTokenDigest`
+  no longer import `node:crypto` and use the new `sha256Hex` helper (Stellar SDK pure-JS hash), with
+  digests byte-identical to the previous output. `parseEventResumeToken` now accepts an optional
+  `EventResumeExpectation` and rejects malformed, unsupported or cross-network tokens with an
+  `Error`; `createEventResumeToken` validates its input. The support modules are now generator
+  templates, so `scripts/generate-bindings.mjs` reproduces them and their exports.
+  Compatibility: additive exports (`sha256Hex`, `EventResumeExpectation`); stricter validation may
+  reject previously accepted malformed resume tokens or authorization entries with non-string fields.
+  Migration: none for well-formed inputs.
+
+- Add a fail-closed cross-contract call allowlist to `policy-wallet-example`: owner-managed
+  `set_call_allowlist`, read-only `get_call_allowlist`, `check_call_target` and `preview_call_target`,
+  agent-authorized `authorize_call`, the `CrossContractCallAuthorized` event, the
+  `CallTargetNotAllowed` and `InvalidCallAllowlist` errors and the `CallTargetNotAllowed` denial
+  reason. Revoking a policy clears the agent's allowlist.
+  Compatibility: additive methods, event, errors and enum variants; existing payment authorization
+  semantics and `SpendingPolicy` layout are unchanged.
+  Migration: none.
+
+- Add `approve`, `allowance` and `transfer_from` to the `test-token` utility with the documented
+  allowance behavior matrix, plus the `AllowanceValue` type and the `InsufficientAllowance`,
+  `AllowanceExpired` and `InvalidExpiration` errors. Utility-only; not part of production payment paths.
+  Compatibility: additive methods and errors; existing `test-token` methods are unchanged.
+  Migration: none.
+
 - Add read-only deployment account and network preflight command (`scripts/testnet/preflight-testnet.mjs`) reporting configuration, network, funding, and artifact readiness before build or deployment.
   Compatibility: additive deployment tooling; deployed contracts unchanged.
   Migration: none.
@@ -102,6 +134,20 @@
   Migration: [v2-to-v3 replacement routing](artifacts/interface/migrations/v2-to-v3.json).
 
 ### Fixed
+
+- Fix `npm run build` for the `upto-session` bindings, which failed on missing `node:crypto` and
+  `Buffer` types and a missing `message` on rate-limited RPC errors, and remove an `any` from the
+  public `AssembledLike.parseResultXdr` declaration (now `xdr.ScVal`).
+  Compatibility: type-level tightening of one parameter; runtime behavior unchanged.
+  Migration: none.
+
+- Restore the `policy-wallet-example` WASM build and the production unwrap gate on `develop`: gate
+  the testutils-only `get_storage_ttl_health` query behind `cfg(test)` (it is not part of the frozen
+  spec) and replace five production `unwrap()` calls with fallible handling. Regenerate
+  `artifacts/spec/policy-wallet-example.json`, which had drifted from the source.
+  Compatibility: no change to the previously frozen production interface other than the additive
+  methods listed above and the spec catching up with already-merged methods.
+  Migration: none.
 
 - Decrement per-buyer active exposure in `reduce_session_cap` alongside escrow liability and
   per-seller exposure, and return `ContractError::SessionNotFound` when querying
