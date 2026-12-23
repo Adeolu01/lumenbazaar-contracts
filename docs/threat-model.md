@@ -161,6 +161,22 @@ extension only when the remaining TTL is at or below the threshold.
     contracts during the drain.
 - The policy wallet owner can update its own spending policy. That authority does not grant access to
   another buyer's session or permit settlement by a different seller.
+- Policy wallet cross-contract call allowlist (example-only). The owner configures, per agent, up to
+  16 unique call targets with `set_call_allowlist`. The decision is fail closed:
+  - No allowlist, an empty allowlist, and any unlisted target all deny with `CallTargetNotAllowed`.
+    The configured `upto_session_contract` is not implicitly allowed.
+  - The wallet's own address can neither be configured nor pass a check, so an allowlisted agent
+    cannot route a call back into owner-gated wallet methods.
+  - Checks also require an existing, non-revoked policy inside its validity window, so expiry and
+    revocation deny calls (`PolicyExpired`, `PolicyNotActive`, `PolicyRevoked`). Revocation deletes
+    the allowlist, and a later re-grant starts with an empty one.
+  - `authorize_call` requires the agent's authorization, consumes no payment limit, counter or
+    nonce, and emits `CrossContractCallAuthorized` on every success. Repeating a call is therefore
+    deterministic and cannot alter payment state. Only the owner can change the allowlist.
+  - The allowlist authorizes a decision; it does not make the wallet perform the call. Backends
+    must treat `authorize_call` as one input and still verify the Soroban authorization tree of the
+    submitted transaction.
+  - This remains example code and is not part of the production `upto-session` assumptions.
 
 ## Known limitations
 

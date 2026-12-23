@@ -12,12 +12,37 @@
     },
     {
       "module": "b",
+      "name": "3",
+      "kind": "function"
+    },
+    {
+      "module": "b",
+      "name": "4",
+      "kind": "function"
+    },
+    {
+      "module": "b",
       "name": "8",
       "kind": "function"
     },
     {
       "module": "b",
+      "name": "_",
+      "kind": "function"
+    },
+    {
+      "module": "b",
+      "name": "e",
+      "kind": "function"
+    },
+    {
+      "module": "b",
       "name": "j",
+      "kind": "function"
+    },
+    {
+      "module": "c",
+      "name": "_",
       "kind": "function"
     },
     {
@@ -33,11 +58,6 @@
     {
       "module": "i",
       "name": "8",
-      "kind": "function"
-    },
-    {
-      "module": "l",
-      "name": "_",
       "kind": "function"
     },
     {
@@ -58,6 +78,11 @@
     {
       "module": "l",
       "name": "8",
+      "kind": "function"
+    },
+    {
+      "module": "l",
+      "name": "_",
       "kind": "function"
     },
     {
@@ -87,6 +112,16 @@
     },
     {
       "module": "v",
+      "name": "6",
+      "kind": "function"
+    },
+    {
+      "module": "v",
+      "name": "_",
+      "kind": "function"
+    },
+    {
+      "module": "v",
       "name": "d",
       "kind": "function"
     },
@@ -109,6 +144,16 @@
       "module": "x",
       "name": "3",
       "kind": "function"
+    },
+    {
+      "module": "x",
+      "name": "6",
+      "kind": "function"
+    },
+    {
+      "module": "x",
+      "name": "7",
+      "kind": "function"
     }
   ],
   "exports": [
@@ -129,7 +174,15 @@
       "kind": "function"
     },
     {
+      "name": "authorize_call",
+      "kind": "function"
+    },
+    {
       "name": "authorize_payment",
+      "kind": "function"
+    },
+    {
+      "name": "authorize_payment_with_nonce",
       "kind": "function"
     },
     {
@@ -138,6 +191,10 @@
     },
     {
       "name": "cancel_owner_rotation",
+      "kind": "function"
+    },
+    {
+      "name": "check_call_target",
       "kind": "function"
     },
     {
@@ -150,6 +207,22 @@
     },
     {
       "name": "example_only",
+      "kind": "function"
+    },
+    {
+      "name": "get_agent_policies",
+      "kind": "function"
+    },
+    {
+      "name": "get_allowed_sellers",
+      "kind": "function"
+    },
+    {
+      "name": "get_authorization_nonce",
+      "kind": "function"
+    },
+    {
+      "name": "get_call_allowlist",
       "kind": "function"
     },
     {
@@ -169,11 +242,19 @@
       "kind": "function"
     },
     {
+      "name": "get_policy_configuration_digest",
+      "kind": "function"
+    },
+    {
       "name": "get_policy_revision",
       "kind": "function"
     },
     {
       "name": "get_policy_revocation",
+      "kind": "function"
+    },
+    {
+      "name": "get_policy_status",
       "kind": "function"
     },
     {
@@ -183,6 +264,14 @@
     {
       "name": "memory",
       "kind": "memory"
+    },
+    {
+      "name": "preview_call_target",
+      "kind": "function"
+    },
+    {
+      "name": "preview_payment",
+      "kind": "function"
     },
     {
       "name": "propose_owner",
@@ -197,11 +286,19 @@
       "kind": "function"
     },
     {
+      "name": "set_call_allowlist",
+      "kind": "function"
+    },
+    {
       "name": "set_policy",
       "kind": "function"
     },
     {
       "name": "spent_today",
+      "kind": "function"
+    },
+    {
+      "name": "spent_today_asset",
       "kind": "function"
     },
     {
