@@ -10,6 +10,7 @@ pub const LEDGERS_PER_DAY: u32 = 17_280;
 pub const MAX_ALLOWED_SELLERS: u32 = 16;
 pub const MAX_ALLOWED_ASSETS: u32 = 16;
 pub const MAX_ALLOWED_RESOURCE_HASHES: u32 = 16;
+pub const MAX_ALLOWED_CALL_TARGETS: u32 = 16;
 pub const MAX_STORED_AGENT_POLICIES: u32 = 32;
 pub const MAX_POLICY_PAGE_SIZE: u32 = 10;
 
@@ -51,6 +52,8 @@ pub enum DataKey {
     AgentPolicyIndex(Address),
     OwnerRotation,
     AuthorizationNonce(Address, BytesN<32>),
+    /// Owner-managed cross-contract call targets an agent may invoke through the wallet.
+    CallAllowlist(Address),
     RecoveryGuardian,
     OwnerRecovery,
     /// Number of emergency revoke-all operations performed so far.
@@ -79,6 +82,7 @@ pub enum PolicyDenialReason {
     AmountExceedsDailyCap,
     EmergencyRevoked,
     FootprintBudgetExceeded,
+    CallTargetNotAllowed,
 }
 
 #[contracttype]
@@ -191,6 +195,7 @@ pub struct PolicyDecisionCommitted {
     pub ledger_day: u32,
 }
 
+#[cfg(test)]
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StorageTtlHealth {
@@ -286,6 +291,8 @@ pub enum PolicyWalletError {
     EmergencyRevoked = 33,
     InvalidFootprintBudget = 34,
     FootprintBudgetExceeded = 35,
+    CallTargetNotAllowed = 36,
+    InvalidCallAllowlist = 37,
 }
 
 /// Emitted when the owner configures or clears the recovery guardian.
@@ -346,6 +353,17 @@ pub struct AgentPolicyRevoked {
     pub agent: Address,
     pub owner: Address,
     pub revoked_at_ledger: u32,
+}
+
+/// Emitted each time an agent's cross-contract call target passes the
+/// wallet's allowlist check via `authorize_call`.
+#[contractevent]
+pub struct CrossContractCallAuthorized {
+    #[topic]
+    pub agent: Address,
+    #[topic]
+    pub target: Address,
+    pub authorized_at_ledger: u32,
 }
 
 #[contract]
@@ -688,6 +706,11 @@ impl PolicyWalletExampleContract {
             .instance()
             .set(&DataKey::RevokedPolicy(agent.clone()), &revoked_at_ledger);
         update_agent_policy_index_on_revoke(&env, &agent);
+        // A revoked agent must not keep any callable targets; a re-grant has
+        // to configure the allowlist again (fail closed).
+        env.storage()
+            .instance()
+            .remove(&DataKey::CallAllowlist(agent.clone()));
         AgentPolicyRevoked {
             agent,
             owner,
@@ -911,6 +934,95 @@ impl PolicyWalletExampleContract {
         }
     }
 
+    /// Owner-only: replaces the agent's cross-contract call allowlist.
+    ///
+    /// The agent must hold an active (non-revoked) policy. At most
+    /// `MAX_ALLOWED_CALL_TARGETS` unique targets are accepted, and the wallet's
+    /// own address is rejected so the allowlist cannot be used to re-enter
+    /// owner-gated wallet methods. An empty list clears the allowlist, which
+    /// denies every target. There is no implicit allowance for the configured
+    /// `upto_session_contract`.
+    pub fn set_call_allowlist(
+        env: Env,
+        agent: Address,
+        targets: Vec<Address>,
+    ) -> Result<(), PolicyWalletError> {
+        require_owner_auth(&env)?;
+        read_policy(&env, &agent)?;
+
+        if targets.len() > MAX_ALLOWED_CALL_TARGETS
+            || has_duplicate_addresses(&targets)
+            || targets.contains(env.current_contract_address())
+        {
+            return Err(PolicyWalletError::InvalidCallAllowlist);
+        }
+
+        let key = DataKey::CallAllowlist(agent);
+        if targets.is_empty() {
+            env.storage().instance().remove(&key);
+        } else {
+            env.storage().instance().set(&key, &targets);
+        }
+        extend_instance_ttl(&env);
+        Ok(())
+    }
+
+    /// Configured cross-contract call targets for an agent, in configured order.
+    /// Empty when none are configured, which means every target is denied.
+    pub fn get_call_allowlist(env: Env, agent: Address) -> Vec<Address> {
+        read_call_allowlist(&env, &agent)
+    }
+
+    /// Read-only check that `target` is callable by `agent` right now. Fails
+    /// closed with the same policy errors as payments (`PolicyNotFound`,
+    /// `PolicyRevoked`, `PolicyNotActive`, `PolicyExpired`) and with
+    /// `CallTargetNotAllowed` for any target outside the allowlist.
+    pub fn check_call_target(
+        env: Env,
+        agent: Address,
+        target: Address,
+    ) -> Result<(), PolicyWalletError> {
+        validate_call_target(&env, &agent, &target)
+    }
+
+    /// Read-only decision for a proposed call target, mirroring
+    /// `check_call_target` without mutating state or extending TTL.
+    pub fn preview_call_target(env: Env, agent: Address, target: Address) -> PolicyPreviewResult {
+        match validate_call_target(&env, &agent, &target) {
+            Ok(()) => PolicyPreviewResult {
+                allowed: true,
+                denial_reason: PolicyDenialReason::None,
+            },
+            Err(err) => PolicyPreviewResult {
+                allowed: false,
+                denial_reason: denial_reason_for(&err),
+            },
+        }
+    }
+
+    /// Agent-authorized call authorization. Applies the same checks as
+    /// `check_call_target` and emits `CrossContractCallAuthorized`.
+    ///
+    /// This is a stateless decision: it does not consume daily payment limits,
+    /// counters or nonces, so repeating the same call is deterministic and
+    /// cannot exhaust or alter payment state. Every success publishes an event.
+    pub fn authorize_call(
+        env: Env,
+        agent: Address,
+        target: Address,
+    ) -> Result<(), PolicyWalletError> {
+        agent.require_auth();
+        validate_call_target(&env, &agent, &target)?;
+
+        CrossContractCallAuthorized {
+            agent,
+            target,
+            authorized_at_ledger: env.ledger().sequence(),
+        }
+        .publish(&env);
+        Ok(())
+    }
+
     pub fn check_payment(
         env: Env,
         agent: Address,
@@ -938,38 +1050,10 @@ impl PolicyWalletExampleContract {
                 allowed: true,
                 denial_reason: PolicyDenialReason::None,
             },
-            Err(err) => {
-                let denial_reason = match err {
-                    PolicyWalletError::PolicyNotFound => PolicyDenialReason::PolicyNotFound,
-                    PolicyWalletError::PolicyRevoked => PolicyDenialReason::PolicyRevoked,
-                    PolicyWalletError::PolicyNotActive => PolicyDenialReason::PolicyNotActive,
-                    PolicyWalletError::PolicyExpired => PolicyDenialReason::PolicyExpired,
-                    PolicyWalletError::InvalidAmount => PolicyDenialReason::InvalidAmount,
-                    PolicyWalletError::AmountExceedsPaymentCap => {
-                        PolicyDenialReason::AmountExceedsPaymentCap
-                    }
-                    PolicyWalletError::SellerNotAllowed => PolicyDenialReason::SellerNotAllowed,
-                    PolicyWalletError::AssetNotAllowed => PolicyDenialReason::AssetNotAllowed,
-                    PolicyWalletError::ResourceHashNotAllowed => {
-                        PolicyDenialReason::ResourceHashNotAllowed
-                    }
-                    PolicyWalletError::AuthorizationLimitExceeded => {
-                        PolicyDenialReason::AuthorizationLimitExceeded
-                    }
-                    PolicyWalletError::AmountExceedsDailyCap => {
-                        PolicyDenialReason::AmountExceedsDailyCap
-                    }
-                    PolicyWalletError::EmergencyRevoked => PolicyDenialReason::EmergencyRevoked,
-                    PolicyWalletError::FootprintBudgetExceeded => {
-                        PolicyDenialReason::FootprintBudgetExceeded
-                    }
-                    _ => PolicyDenialReason::None,
-                };
-                PolicyPreviewResult {
-                    allowed: false,
-                    denial_reason,
-                }
-            }
+            Err(err) => PolicyPreviewResult {
+                allowed: false,
+                denial_reason: denial_reason_for(&err),
+            },
         }
     }
 
@@ -1435,6 +1519,57 @@ fn validate_policy(env: &Env, policy: &SpendingPolicy) -> Result<(), PolicyWalle
         }
     }
 
+    Ok(())
+}
+
+fn denial_reason_for(err: &PolicyWalletError) -> PolicyDenialReason {
+    match err {
+        PolicyWalletError::PolicyNotFound => PolicyDenialReason::PolicyNotFound,
+        PolicyWalletError::PolicyRevoked => PolicyDenialReason::PolicyRevoked,
+        PolicyWalletError::PolicyNotActive => PolicyDenialReason::PolicyNotActive,
+        PolicyWalletError::PolicyExpired => PolicyDenialReason::PolicyExpired,
+        PolicyWalletError::InvalidAmount => PolicyDenialReason::InvalidAmount,
+        PolicyWalletError::AmountExceedsPaymentCap => PolicyDenialReason::AmountExceedsPaymentCap,
+        PolicyWalletError::SellerNotAllowed => PolicyDenialReason::SellerNotAllowed,
+        PolicyWalletError::AssetNotAllowed => PolicyDenialReason::AssetNotAllowed,
+        PolicyWalletError::ResourceHashNotAllowed => PolicyDenialReason::ResourceHashNotAllowed,
+        PolicyWalletError::AuthorizationLimitExceeded => {
+            PolicyDenialReason::AuthorizationLimitExceeded
+        }
+        PolicyWalletError::AmountExceedsDailyCap => PolicyDenialReason::AmountExceedsDailyCap,
+        PolicyWalletError::EmergencyRevoked => PolicyDenialReason::EmergencyRevoked,
+        PolicyWalletError::FootprintBudgetExceeded => PolicyDenialReason::FootprintBudgetExceeded,
+        PolicyWalletError::CallTargetNotAllowed => PolicyDenialReason::CallTargetNotAllowed,
+        _ => PolicyDenialReason::None,
+    }
+}
+
+fn read_call_allowlist(env: &Env, agent: &Address) -> Vec<Address> {
+    env.storage()
+        .instance()
+        .get(&DataKey::CallAllowlist(agent.clone()))
+        .unwrap_or(Vec::new(env))
+}
+
+fn validate_call_target(
+    env: &Env,
+    agent: &Address,
+    target: &Address,
+) -> Result<(), PolicyWalletError> {
+    let policy = read_policy(env, agent)?;
+    let ledger = env.ledger().sequence();
+    if ledger < policy.valid_from_ledger {
+        return Err(PolicyWalletError::PolicyNotActive);
+    }
+    if ledger > policy.valid_until_ledger {
+        return Err(PolicyWalletError::PolicyExpired);
+    }
+    // The wallet itself is never a valid target, even if storage were tampered with.
+    if *target == env.current_contract_address()
+        || !read_call_allowlist(env, agent).contains(target)
+    {
+        return Err(PolicyWalletError::CallTargetNotAllowed);
+    }
     Ok(())
 }
 

@@ -132,6 +132,11 @@
     },
     {
       "module": "v",
+      "name": "0",
+      "kind": "function"
+    },
+    {
+      "module": "v",
       "name": "1",
       "kind": "function"
     },
@@ -202,6 +207,10 @@
       "kind": "function"
     },
     {
+      "name": "audit_session_index_consistency",
+      "kind": "function"
+    },
+    {
       "name": "cancel",
       "kind": "function"
     },
@@ -211,6 +220,10 @@
     },
     {
       "name": "cancel_asset_cap_increase",
+      "kind": "function"
+    },
+    {
+      "name": "check_commitment_collision",
       "kind": "function"
     },
     {
@@ -238,11 +251,23 @@
       "kind": "function"
     },
     {
+      "name": "get_admin_rotation_status",
+      "kind": "function"
+    },
+    {
       "name": "get_asset_cap_increase",
       "kind": "function"
     },
     {
+      "name": "get_asset_cap_increase_status",
+      "kind": "function"
+    },
+    {
       "name": "get_asset_exposure_ceiling",
+      "kind": "function"
+    },
+    {
+      "name": "get_asset_exposure_headroom",
       "kind": "function"
     },
     {
@@ -258,6 +283,10 @@
       "kind": "function"
     },
     {
+      "name": "get_asset_settlement_volume",
+      "kind": "function"
+    },
+    {
       "name": "get_asset_solvency",
       "kind": "function"
     },
@@ -270,11 +299,19 @@
       "kind": "function"
     },
     {
+      "name": "get_buyer_exposure_headroom",
+      "kind": "function"
+    },
+    {
       "name": "get_buyer_open_sessions",
       "kind": "function"
     },
     {
       "name": "get_buyer_session_count",
+      "kind": "function"
+    },
+    {
+      "name": "get_buyer_settlement_volume",
       "kind": "function"
     },
     {
@@ -290,6 +327,14 @@
       "kind": "function"
     },
     {
+      "name": "get_event_version_negotiation",
+      "kind": "function"
+    },
+    {
+      "name": "get_expired_session_count",
+      "kind": "function"
+    },
+    {
       "name": "get_initialization_digest",
       "kind": "function"
     },
@@ -302,7 +347,15 @@
       "kind": "function"
     },
     {
+      "name": "get_open_session_age_buckets",
+      "kind": "function"
+    },
+    {
       "name": "get_recoverability",
+      "kind": "function"
+    },
+    {
+      "name": "get_resource_hash_length_policy",
       "kind": "function"
     },
     {
@@ -314,11 +367,19 @@
       "kind": "function"
     },
     {
+      "name": "get_seller_exposure_headroom",
+      "kind": "function"
+    },
+    {
       "name": "get_seller_open_sessions",
       "kind": "function"
     },
     {
       "name": "get_seller_session_counts",
+      "kind": "function"
+    },
+    {
+      "name": "get_seller_settlement_volume",
       "kind": "function"
     },
     {
@@ -338,7 +399,19 @@
       "kind": "function"
     },
     {
+      "name": "get_session_terminal_reason",
+      "kind": "function"
+    },
+    {
+      "name": "get_session_terms_digest",
+      "kind": "function"
+    },
+    {
       "name": "get_sessions_by_commitment",
+      "kind": "function"
+    },
+    {
+      "name": "get_sessions_page",
       "kind": "function"
     },
     {
@@ -367,6 +440,18 @@
     },
     {
       "name": "pause_creation",
+      "kind": "function"
+    },
+    {
+      "name": "preview_cancel",
+      "kind": "function"
+    },
+    {
+      "name": "preview_recover_expired_batch",
+      "kind": "function"
+    },
+    {
+      "name": "preview_reduce_session_cap",
       "kind": "function"
     },
     {

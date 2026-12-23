@@ -70,7 +70,7 @@ export class RpcPaginationError extends Error {
   readonly code: RpcPaginationErrorCode;
   /** The cursor of the request that failed, for resuming after `rpc_error`. */
   readonly cursor?: string;
-  readonly cause?: unknown;
+  override readonly cause?: unknown;
 
   constructor(
     code: RpcPaginationErrorCode,

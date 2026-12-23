@@ -226,6 +226,9 @@ jobs:
           npm --prefix bindings/upto-session audit --omit=dev
           npm --prefix bindings/upto-session run build
           npm --prefix bindings/upto-session pack --dry-run
+          node --test scripts/lib/binding-declarations.test.mjs
+          node scripts/check-binding-declarations.mjs
+          node --test scripts/test-binding-crypto-fallback.mjs
           node --test scripts/lib/binding-spec-hash.test.mjs
           node scripts/verify-binding-spec-hash.mjs
           node --test scripts/test-binding-optional-fields.mjs

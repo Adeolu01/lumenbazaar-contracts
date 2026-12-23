@@ -70,6 +70,67 @@
   },
   {
     "function_v0": {
+      "doc": "Spendable allowance of `spender` over `from`. Returns 0 when none was\\ngranted, it was cleared, fully spent, or has expired.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "spender",
+          "type": "address"
+        }
+      ],
+      "name": "allowance",
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets the allowance `spender` may move out of `from`'s balance.\\n\\nBehavior matrix (deterministic, test-only):\\n- `amount < 0` fails with `InvalidAmount`.\\n- `amount == 0` clears the allowance regardless of `expiration_ledger`.\\n- `amount > 0` requires `expiration_ledger >= current ledger`, otherwise\\n`InvalidExpiration`.\\n- A later approval replaces the earlier one entirely (it does not add).\\n\\nApproving never moves balances or changes total supply.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "spender",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "expiration_ledger",
+          "type": "u32"
+        }
+      ],
+      "name": "approve",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "TokenError"
+              }
+            },
+            "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [
         {
@@ -336,6 +397,46 @@
   },
   {
     "function_v0": {
+      "doc": "Moves `amount` from `from` to `to` using `spender`'s allowance.\\n\\nChecks run in a fixed order and every failure leaves balances and the\\nallowance untouched: amount (`InvalidAmount`), spender auth, allowance\\nexpiry (`AllowanceExpired`), allowance size (`InsufficientAllowance`),\\nthen balance (`InsufficientBalance`). The allowance is decremented by\\nexactly `amount`; an exhausted allowance is removed.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "spender",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "name": "transfer_from",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "TokenError"
+              }
+            },
+            "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [],
       "name": "utility_only",
@@ -381,6 +482,21 @@
           "doc": "The sender or recipient has had its test authorization revoked.",
           "name": "AccountNotAuthorized",
           "value": 7
+        },
+        {
+          "doc": "",
+          "name": "InsufficientAllowance",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "AllowanceExpired",
+          "value": 9
+        },
+        {
+          "doc": "",
+          "name": "InvalidExpiration",
+          "value": 10
         }
       ],
       "doc": "",

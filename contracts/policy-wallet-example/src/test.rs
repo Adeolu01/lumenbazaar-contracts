@@ -12,6 +12,10 @@ mod panic_free_harness {
     include!("panic_free_test.rs");
 }
 
+mod call_allowlist_harness {
+    include!("call_allowlist_test.rs");
+}
+
 mod native_asset_harness {
     include!("native_asset_test.rs");
 }

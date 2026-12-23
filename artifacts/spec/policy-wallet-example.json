@@ -33,6 +33,37 @@
   {
     "event_v0": {
       "data_format": "map",
+      "doc": "Emitted each time an agent's cross-contract call target passes the\\nwallet's allowlist check via `authorize_call`.",
+      "lib": "",
+      "name": "CrossContractCallAuthorized",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "target",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "authorized_at_ledger",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "cross_contract_call_authorized"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
       "doc": "Emitted when the owner invalidates every agent policy in one operation.",
       "lib": "",
       "name": "EmergencyRevokeAll",
@@ -282,6 +313,36 @@
   },
   {
     "function_v0": {
+      "doc": "Agent-authorized call authorization. Applies the same checks as\\n`check_call_target` and emits `CrossContractCallAuthorized`.\\n\\nThis is a stateless decision: it does not consume daily payment limits,\\ncounters or nonces, so repeating the same call is deterministic and\\ncannot exhaust or alter payment state. Every success publishes an event.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "target",
+          "type": "address"
+        }
+      ],
+      "name": "authorize_call",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [
         {
@@ -431,6 +492,36 @@
       "doc": "",
       "inputs": [],
       "name": "cancel_owner_rotation",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Read-only check that `target` is callable by `agent` right now. Fails\\nclosed with the same policy errors as payments (`PolicyNotFound`,\\n`PolicyRevoked`, `PolicyNotActive`, `PolicyExpired`) and with\\n`CallTargetNotAllowed` for any target outside the allowlist.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "target",
+          "type": "address"
+        }
+      ],
+      "name": "check_call_target",
       "outputs": [
         {
           "result": {
@@ -728,6 +819,26 @@
                 "name": "AuthorizationRecord"
               }
             }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Configured cross-contract call targets for an agent, in configured order.\\nEmpty when none are configured, which means every target is denied.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        }
+      ],
+      "name": "get_call_allowlist",
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "address"
           }
         }
       ]
@@ -1042,6 +1153,31 @@
   },
   {
     "function_v0": {
+      "doc": "Read-only decision for a proposed call target, mirroring\\n`check_call_target` without mutating state or extending TTL.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "target",
+          "type": "address"
+        }
+      ],
+      "name": "preview_call_target",
+      "outputs": [
+        {
+          "udt": {
+            "name": "PolicyPreviewResult"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "Read-only decision explaining whether a proposed payment would satisfy\\nthe current wallet policy without mutating daily counters or extending TTL.",
       "inputs": [
         {
@@ -1144,6 +1280,40 @@
         }
       ],
       "name": "revoke_policy",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner-only: replaces the agent's cross-contract call allowlist.\\n\\nThe agent must hold an active (non-revoked) policy. At most\\n`MAX_ALLOWED_CALL_TARGETS` unique targets are accepted, and the wallet's\\nown address is rejected so the allowlist cannot be used to re-enter\\nowner-gated wallet methods. An empty list clears the allowlist, which\\ndenies every target. There is no implicit allowance for the configured\\n`upto_session_contract`.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "targets",
+          "type": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ],
+      "name": "set_call_allowlist",
       "outputs": [
         {
           "result": {
@@ -1507,6 +1677,16 @@
           "doc": "",
           "name": "FootprintBudgetExceeded",
           "value": 35
+        },
+        {
+          "doc": "",
+          "name": "CallTargetNotAllowed",
+          "value": 36
+        },
+        {
+          "doc": "",
+          "name": "InvalidCallAllowlist",
+          "value": 37
         }
       ],
       "doc": "",
@@ -2070,6 +2250,12 @@
           "void_v0": {
             "doc": "",
             "name": "FootprintBudgetExceeded"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "CallTargetNotAllowed"
           }
         }
       ],

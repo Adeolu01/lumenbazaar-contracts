@@ -10,6 +10,10 @@ mod conformance_harness {
     include!("conformance_test.rs");
 }
 
+mod allowance_harness {
+    include!("allowance_test.rs");
+}
+
 mod freeze_fixture_harness {
     include!("freeze_fixture_test.rs");
 }

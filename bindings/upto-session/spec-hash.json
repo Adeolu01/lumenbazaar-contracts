@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "binding": {
-    "entryCount": 104,
-    "sha256": "d193095eaf609cff7d1beba18c730d5357dbb5bb2c0abdf41419ca1a0a74c465"
+    "entryCount": 153,
+    "sha256": "77b579c6ae236e5e35f27b6c691a4a0de43c2f56301d5f0cdcbd8040f5f3127a"
   },
   "frozenSpec": {
     "path": "artifacts/spec/upto-session.json",
-    "entryCount": 115,
-    "sha256": "240c46a92107ba4ae284d7a505602ea796423186eea7ca5e6dc176996f87b08f"
+    "entryCount": 153,
+    "sha256": "05b0d233fe38cf489355fcbc89b92ad514b3c3f4ecec02b6eb9e8c97e01d058d"
   }
 }

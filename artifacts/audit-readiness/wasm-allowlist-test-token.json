@@ -37,11 +37,6 @@
     },
     {
       "module": "l",
-      "name": "_",
-      "kind": "function"
-    },
-    {
-      "module": "l",
       "name": "0",
       "kind": "function"
     },
@@ -56,8 +51,23 @@
       "kind": "function"
     },
     {
+      "module": "l",
+      "name": "_",
+      "kind": "function"
+    },
+    {
+      "module": "m",
+      "name": "9",
+      "kind": "function"
+    },
+    {
       "module": "m",
       "name": "b",
+      "kind": "function"
+    },
+    {
+      "module": "m",
+      "name": "c",
       "kind": "function"
     },
     {
@@ -68,6 +78,11 @@
     {
       "module": "x",
       "name": "1",
+      "kind": "function"
+    },
+    {
+      "module": "x",
+      "name": "3",
       "kind": "function"
     },
     {
@@ -88,6 +103,14 @@
     {
       "name": "__heap_base",
       "kind": "global"
+    },
+    {
+      "name": "allowance",
+      "kind": "function"
+    },
+    {
+      "name": "approve",
+      "kind": "function"
     },
     {
       "name": "balance",
@@ -147,6 +170,10 @@
     },
     {
       "name": "transfer",
+      "kind": "function"
+    },
+    {
+      "name": "transfer_from",
       "kind": "function"
     },
     {

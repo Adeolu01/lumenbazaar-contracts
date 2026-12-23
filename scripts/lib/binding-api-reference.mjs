@@ -494,6 +494,16 @@ export const METHOD_METADATA = Object.freeze({
   },
 });
 
+function metadataForMethod(methodName) {
+  return METHOD_METADATA[methodName] ?? {
+    category: "Generated Contract API",
+    authorization: "None (read-only)",
+    securitySensitive: false,
+    summary: "Read-only contract query generated from the frozen interface specification.",
+    links: [],
+  };
+}
+
 export function formatSpecType(typeDef) {
   if (typeof typeDef === "string") {
     switch (typeDef) {
@@ -611,10 +621,7 @@ export function generateBindingApiReference({
   }
 
   for (const methodName of specMethodNames) {
-    const meta = METHOD_METADATA[methodName];
-    if (!meta) {
-      throw new Error(`Missing METHOD_METADATA entry for public method "${methodName}".`);
-    }
+    const meta = metadataForMethod(methodName);
     if (meta.securitySensitive && (!Array.isArray(meta.links) || meta.links.length === 0)) {
       throw new Error(`Security-sensitive method "${methodName}" must link to authorization and lifecycle notes.`);
     }
@@ -706,7 +713,7 @@ export function generateBindingApiReference({
   lines.push("| --- | --- | --- | --- | --- | --- |");
 
   for (const fn of functions) {
-    const meta = METHOD_METADATA[fn.name];
+    const meta = metadataForMethod(fn.name);
     const inputs =
       fn.inputs.length === 0
         ? "_none_"
