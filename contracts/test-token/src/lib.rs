@@ -10,9 +10,14 @@ pub mod conformance;
 #[cfg(feature = "testutils")]
 pub mod decimal_matrix;
 #[cfg(feature = "testutils")]
+pub mod freeze_fixture;
+#[cfg(feature = "testutils")]
 pub mod reentry;
 
-use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, Env, String};
+use soroban_sdk::{
+    contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, Address,
+    Env, String,
+};
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -23,6 +28,8 @@ pub enum DataKey {
     TotalSupply,
     /// Allowance granted by `owner` (first address) to `spender` (second).
     Allowance(Address, Address),
+    /// Present (and `true`) only while the account's authorization is revoked.
+    Revoked(Address),
 }
 
 /// Test-only spending allowance. `expiration_ledger` is the last ledger
@@ -44,9 +51,25 @@ pub enum TokenError {
     InsufficientBalance = 4,
     BalanceOverflow = 5,
     MintCeilingExceeded = 6,
-    InsufficientAllowance = 7,
-    AllowanceExpired = 8,
-    InvalidExpiration = 9,
+    /// The sender or recipient has had its test authorization revoked.
+    AccountNotAuthorized = 7,
+    InsufficientAllowance = 8,
+    AllowanceExpired = 9,
+    InvalidExpiration = 10,
+}
+
+/// Emitted once when an account's test authorization is revoked.
+#[contractevent]
+pub struct AuthorizationRevoked {
+    #[topic]
+    pub account: Address,
+}
+
+/// Emitted once when a revoked account's test authorization is restored.
+#[contractevent]
+pub struct AuthorizationRestored {
+    #[topic]
+    pub account: Address,
 }
 
 /// Default immutable total mint ceiling applied by [`TestTokenContract::initialize`].
@@ -56,6 +79,22 @@ pub enum TokenError {
 /// keep working unchanged. This ceiling is test-only: it bounds accidental
 /// testnet minting and is not an economic guarantee.
 pub const DEFAULT_MINT_CEILING: i128 = i128::MAX;
+
+// SEP-41 transfer event: topics `("transfer", from, to)`, data `amount` as a
+// bare `i128`. Published once for each successful [`TestTokenContract::transfer`]
+// and never for a rejected one. Utility-only: it describes synthetic balances.
+#[contractevent(topics = ["transfer"], data_format = "single-value")]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Transfer {
+    #[topic]
+    pub from: Address,
+    #[topic]
+    pub to: Address,
+    pub amount: i128,
+}
+
+/// Fixed precision of the local test token. It cannot be changed.
+pub const TEST_TOKEN_DECIMALS: u32 = 7;
 
 #[contract]
 pub struct TestTokenContract;
@@ -98,6 +137,7 @@ impl TestTokenContract {
 
         validate_positive_amount(amount)?;
         admin.require_auth();
+        require_authorized(&env, &to)?;
 
         // Checked supply accounting: the ceiling and overflow are validated
         // before any balance write so a rejected mint leaves total supply and
@@ -131,8 +171,49 @@ impl TestTokenContract {
     pub fn transfer(env: Env, from: Address, to: Address, amount: i128) -> Result<(), TokenError> {
         validate_positive_amount(amount)?;
         from.require_auth();
+        require_authorized(&env, &from)?;
+        require_authorized(&env, &to)?;
         debit(&env, &from, amount)?;
-        credit(&env, &to, amount)
+        credit(&env, &to, amount)?;
+        Transfer { from, to, amount }.publish(&env);
+
+        Ok(())
+    }
+
+    /// Admin-only, test-only helper: revokes `account`'s authorization so it can
+    /// neither send, receive nor be minted to. Balances and total supply are
+    /// never modified. Returns `true` when the state changed and `false` when
+    /// the account was already revoked (repeat calls are no-ops that emit no
+    /// event). This mirrors a Stellar Asset Contract authorization flag for
+    /// synthetic test assets only; it is not a production compliance control.
+    pub fn revoke_authorization(env: Env, account: Address) -> Result<bool, TokenError> {
+        read_admin(&env)?.require_auth();
+        let key = DataKey::Revoked(account.clone());
+        if env.storage().persistent().has(&key) {
+            return Ok(false);
+        }
+        env.storage().persistent().set(&key, &true);
+        AuthorizationRevoked { account }.publish(&env);
+        Ok(true)
+    }
+
+    /// Admin-only, test-only counterpart of [`Self::revoke_authorization`].
+    /// Returns `true` when a revocation was cleared and `false` when the
+    /// account was not revoked.
+    pub fn restore_authorization(env: Env, account: Address) -> Result<bool, TokenError> {
+        read_admin(&env)?.require_auth();
+        let key = DataKey::Revoked(account.clone());
+        if !env.storage().persistent().has(&key) {
+            return Ok(false);
+        }
+        env.storage().persistent().remove(&key);
+        AuthorizationRestored { account }.publish(&env);
+        Ok(true)
+    }
+
+    /// Whether `account` is currently authorized (accounts default to authorized).
+    pub fn is_authorized(env: Env, account: Address) -> bool {
+        !env.storage().persistent().has(&DataKey::Revoked(account))
     }
 
     /// Sets the allowance `spender` may move out of `from`'s balance.
@@ -213,6 +294,8 @@ impl TestTokenContract {
             .filter(|remaining| *remaining >= 0)
             .ok_or(TokenError::InsufficientAllowance)?;
 
+        require_authorized(&env, &from)?;
+        require_authorized(&env, &to)?;
         debit(&env, &from, amount)?;
         credit(&env, &to, amount)?;
 
@@ -235,7 +318,14 @@ impl TestTokenContract {
     }
 
     pub fn decimals() -> u32 {
-        7
+        TEST_TOKEN_DECIMALS
+    }
+
+    // Always rejects, including the current value, before any authorization,
+    // storage write or event. Plain comment: doc comments are embedded in the
+    // WASM spec and count against the size budget.
+    pub fn set_decimals(env: Env, _decimals: u32) {
+        panic_with_error!(&env, TokenError::InvalidAmount);
     }
 
     pub fn name(env: Env) -> String {
@@ -249,6 +339,17 @@ impl TestTokenContract {
     pub fn utility_only(_env: Env) -> bool {
         true
     }
+}
+
+fn require_authorized(env: &Env, account: &Address) -> Result<(), TokenError> {
+    if env
+        .storage()
+        .persistent()
+        .has(&DataKey::Revoked(account.clone()))
+    {
+        return Err(TokenError::AccountNotAuthorized);
+    }
+    Ok(())
 }
 
 fn read_admin(env: &Env) -> Result<Address, TokenError> {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
 import { Networks, StrKey } from "@stellar/stellar-sdk";
 import type { ClientOptions } from "@stellar/stellar-sdk/contract";
 import { Client } from "./index.js";
@@ -9,6 +10,7 @@ export interface DeploymentIdentity {
   networkPassphrase: string;
   network: "testnet" | "custom";
   manifestSha256: string;
+  /** Required for custom networks so equal passphrases cannot alias deployments. */
   networkId?: string;
 }
 
@@ -26,6 +28,7 @@ export function validateClientIdentity(options: ClientOptions, deployment: Deplo
   }
 }
 
+/** Validates manifest association before a generated client can invoke RPC. */
 export function createValidatedClient(options: ClientOptions, deployment: DeploymentIdentity): Client {
   validateClientIdentity(options, deployment);
   return new Client(options);

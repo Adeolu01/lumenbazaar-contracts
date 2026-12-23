@@ -1,0 +1,801 @@
+{
+  "schemaVersion": 1,
+  "sdkVersion": "17.2.1",
+  "interfaceVersion": 3,
+  "syntheticOnly": true,
+  "mutations": {
+    "accept_admin": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "accept_asset_cap_increase": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA=="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "activate_asset": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA=="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "cancel": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAADQAAACCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg=="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "cancel_admin_rotation": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "cancel_asset_cap_increase": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA=="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "create_session": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAAAAAAAERERERERERERERERERERERERERERERERERERERERERE=",
+              "AAAAEgAAAAAAAAAAIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI=",
+              "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA==",
+              "AAAACgAAAAAAAAAAAAAAAAAPQkA=",
+              "AAAAAwAHoSA=",
+              "AAAADQAAACCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg=="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "deprecate_asset": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA=="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "extend_session_expiry": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAADQAAACCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg==",
+              "AAAAAwAJJ8A="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "extend_ttl": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAADQAAACCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg=="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "initialize": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAAAAAAAERERERERERERERERERERERERERERERERERERERERERE=",
+              "AAAAEAAAAAEAAAABAAAAEQAAAAEAAAACAAAADwAAAAVhc3NldAAAAAAAABIAAAABREREREREREREREREREREREREREREREREREREREREREQAAAAPAAAAEm1heF9zZXNzaW9uX2Ftb3VudAAAAAAACgAAAAAAAAAAAAAAAAAPQkA="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "pause_creation": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "propose_admin": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAAAAAAAIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI=",
+              "AAAAAwAHoSA="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "propose_asset_cap_increase": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA==",
+              "AAAACgAAAAAAAAAAAAAAAAAehIA="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "recover_expired": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAADQAAACCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg=="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "recover_expired_batch": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEAAAAAEAAAABAAAADQAAACCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg=="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "recover_surplus": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA==",
+              "AAAAEgAAAAAAAAAAERERERERERERERERERERERERERERERERERERERERERE="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "reduce_session_cap": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAADQAAACCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg==",
+              "AAAACgAAAAAAAAAAAAAAAAAHoSA="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "reject": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAADQAAACCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg=="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "remove_asset": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA=="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "resume_creation": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "set_asset_exposure_ceiling": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA==",
+              "AAAACgAAAAAAAAAAAAAAAAAehIA="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "set_asset_max_session_amount": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA==",
+              "AAAACgAAAAAAAAAAAAAAAAAehIA="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "set_asset_min_session_amount": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA==",
+              "AAAACgAAAAAAAAAAAAAAAAAehIA="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "set_buyer_exposure_ceiling": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA==",
+              "AAAACgAAAAAAAAAAAAAAAAAehIA="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "set_max_buyer_open_sessions": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAAwAAAAo="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "set_max_seller_open_sessions": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAAwAAAAo="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "set_seller_exposure_ceiling": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA==",
+              "AAAACgAAAAAAAAAAAAAAAAAehIA="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    },
+    "settle": {
+      "transport": {
+        "fee": "100",
+        "sequence": "101"
+      },
+      "semantic": {
+        "operations": [
+          {
+            "type": "invokeHostFunction",
+            "contractId": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+            "functionName": "\u0000\u0000\u0000\u0000\u0000\u0000",
+            "argsXdr": [
+              "AAAADQAAACCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg==",
+              "AAAACgAAAAAAAAAAAAAAAAAHoSA=",
+              "AAAADQAAACCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg=="
+            ],
+            "auth": []
+          }
+        ],
+        "footprint": {
+          "readOnly": [],
+          "readWrite": []
+        },
+        "timebounds": {
+          "minTime": "0",
+          "maxTime": "1700000000"
+        }
+      }
+    }
+  }
+}

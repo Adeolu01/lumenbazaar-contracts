@@ -7,6 +7,7 @@ import {
   validateDeploymentManifest,
   validateLiveEvidence,
 } from "./lib/deployment-evidence.mjs";
+import { verifyManifestSimulationEvidence } from "./lib/simulation-evidence.mjs";
 import { repoRoot } from "./lib/stellar-cli.mjs";
 
 const deploymentDirectory = join(repoRoot, "deployments");
@@ -27,7 +28,9 @@ if (manifestNames.length === 0) {
 for (const manifestName of manifestNames) {
   const manifestPath = join(deploymentDirectory, manifestName);
   const source = readFileSync(manifestPath, "utf8");
-  validateDeploymentManifest(JSON.parse(source), source, manifestPath);
+  const parsed = JSON.parse(source);
+  validateDeploymentManifest(parsed, source, manifestPath);
+  verifyManifestSimulationEvidence(parsed, repoRoot, manifestPath);
 }
 
 for (const evidenceName of liveEvidenceNames) {

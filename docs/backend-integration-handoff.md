@@ -455,3 +455,9 @@ the emitted event's `reason_commitment`.
 - Treat duplicate settlement attempts as idempotent by fetching `get_session` after `SessionAlreadySettled`.
 - At or after expiry, call `recover_expired`; it requires no caller signature and can refund only the stored buyer.
 - Batch recovery has partial semantics for invalid session IDs and returns one ordered result per input. Repeated IDs are marked `Duplicate` and cannot double-refund. A trapped token invocation aborts the transaction atomically.
+
+
+## Event Ingestion Idempotency and Gap Recovery
+
+- **Duplicate Event Delivery (`bindings/upto-session/test-vectors/duplicate-event-idempotency.v1.json`):** Consumers must key event deduplication on `(ledger, tx_hash, event_index)` rather than `(ledger, session_id)` alone, so distinct same-ledger events are applied while exact re-deliveries are no-ops and terminal states (`SessionSettled`, `SessionCancelled`, `SessionRejected`, `SessionRecovered`) remain immutable under replay.
+- **Gap Recovery (`bindings/upto-session/test-vectors/event-ingestion-gap-recovery.v1.json`):** Indexers detecting a missing `event_index`, missing `ledger`, or truncated transaction page must backfill by `(ledger, tx_index, event_index)` order and skip already-committed `(ledger, tx_hash, event_index)` tuples.

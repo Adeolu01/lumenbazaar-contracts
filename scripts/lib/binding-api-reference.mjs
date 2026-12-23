@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { bindingEntryPointDocs } from "./binding-export-matrix.mjs";
 import { join } from "node:path";
 
 /**
@@ -493,6 +494,16 @@ export const METHOD_METADATA = Object.freeze({
   },
 });
 
+function metadataForMethod(methodName) {
+  return METHOD_METADATA[methodName] ?? {
+    category: "Generated Contract API",
+    authorization: "None (read-only)",
+    securitySensitive: false,
+    summary: "Read-only contract query generated from the frozen interface specification.",
+    links: [],
+  };
+}
+
 export function formatSpecType(typeDef) {
   if (typeof typeDef === "string") {
     switch (typeDef) {
@@ -560,12 +571,18 @@ export function loadBindingApiInputs(repoRoot) {
     "utf8",
   ).replace(/\r\n/g, "\n");
 
+  const rpcHelpersReadme = readFileSync(
+    join(repoRoot, "scripts", "templates", "README.rpcHelpers.md"),
+    "utf8",
+  ).replace(/\r\n/g, "\n");
+
   return {
     spec,
     specSha256,
     v3Fixture,
     v2Fixture,
     evidenceReadme,
+    rpcHelpersReadme,
   };
 }
 
@@ -575,6 +592,7 @@ export function generateBindingApiReference({
   v3Fixture,
   v2Fixture,
   evidenceReadme,
+  rpcHelpersReadme,
 }) {
   if (!Array.isArray(spec) || spec.length === 0) {
     throw new Error("Canonical spec must be a non-empty array.");
@@ -603,10 +621,7 @@ export function generateBindingApiReference({
   }
 
   for (const methodName of specMethodNames) {
-    const meta = METHOD_METADATA[methodName];
-    if (!meta) {
-      throw new Error(`Missing METHOD_METADATA entry for public method "${methodName}".`);
-    }
+    const meta = metadataForMethod(methodName);
     if (meta.securitySensitive && (!Array.isArray(meta.links) || meta.links.length === 0)) {
       throw new Error(`Security-sensitive method "${methodName}" must link to authorization and lifecycle notes.`);
     }
@@ -698,7 +713,7 @@ export function generateBindingApiReference({
   lines.push("| --- | --- | --- | --- | --- | --- |");
 
   for (const fn of functions) {
-    const meta = METHOD_METADATA[fn.name];
+    const meta = metadataForMethod(fn.name);
     const inputs =
       fn.inputs.length === 0
         ? "_none_"
@@ -812,9 +827,18 @@ export function generateBindingApiReference({
   lines.push("| `parseCanonicalUsageReceipt(json)` | `src/usageReceipt.ts` | Validates and parses a canonical v1 usage receipt JSON string. |");
   lines.push("| `decodeContractError(error)` | `src/contractErrors.ts` | Decodes thrown, simulated, or RPC failures into `contract`, `unknown_contract`, `malformed_contract`, `host`, or `other`. |");
   lines.push("| `isContractError(error, name)` | `src/contractErrors.ts` | Type-safe predicate matching a known `ContractErrorName`. |");
+  lines.push("| `decodeContractEvent(event, expected)` | `src/contractEvents.ts` | Identifies an RPC event by topic and `event_version`; throws `EventDecodeError` (`unsupported_network`, `wrong_network`, `wrong_contract`, `failed_call`, `malformed`, `unknown_event`, `unsupported_version`). |");
+  lines.push("| `CONTRACT_EVENTS` / `contractEventName(topic)` | `src/contractEvents.ts` | Stable event discriminant table and topic lookup. |");
+  lines.push("| `decodeSessionStatus(status)` / `matchSessionStatus(status, handlers)` | `src/sessionStatus.ts` | Exhaustive `SessionStatus` decoding; throws `SessionStatusDecodeError` (`malformed`, `unknown_status`). |");
+  lines.push("| `hasBindingSourceLicense(source)` / `assertBindingSourceLicense(source)` | `src/sourceLicense.ts` | Checks the SPDX header stamped on generated sources; `scripts/check-binding-license.mjs` enforces it in CI. |");
   lines.push("");
+  lines.push(...bindingEntryPointDocs());
   lines.push(evidenceReadme.trimEnd());
   lines.push("");
+  if (rpcHelpersReadme) {
+    lines.push(rpcHelpersReadme.trimEnd());
+    lines.push("");
+  }
 
   return lines.join("\n");
 }

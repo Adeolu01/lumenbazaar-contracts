@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
 export type RpcErrorKind = "transport" | "rate_limited" | "not_found" | "invalid_request" | "simulation" | "unknown";
 
 export interface RpcErrorClassification {

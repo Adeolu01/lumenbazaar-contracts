@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "contract": "upto-session",
+  "interfaceVersion": 3,
+  "eventIdentityTuple": ["ledger", "tx_hash", "event_index"],
+  "terminalEvents": [
+    "SessionSettled",
+    "SessionCancelled",
+    "SessionRejected",
+    "SessionRecovered"
+  ],
+  "vectors": [
+    {
+      "id": "exact-duplicate-session-created",
+      "description": "Re-delivering the exact same (ledger, tx_hash, event_index) SessionCreated event is a no-op.",
+      "initialState": "None",
+      "deliveries": [
+        {
+          "deliverySeq": 1,
+          "ledger": 500100,
+          "tx_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "event_index": 0,
+          "event_type": "SessionCreated",
+          "payload": {
+            "session_id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "buyer": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+            "seller": "GARCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCFRVX",
+            "asset": "CCS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LSSM",
+            "max_amount": "500",
+            "expires_at_ledger": 500200,
+            "resource_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+            "event_version": 3,
+            "escrowed_amount": "500"
+          },
+          "expectedOutcome": "applied",
+          "expectedStateAfter": "Open"
+        },
+        {
+          "deliverySeq": 2,
+          "ledger": 500100,
+          "tx_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "event_index": 0,
+          "event_type": "SessionCreated",
+          "payload": {
+            "session_id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "buyer": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+            "seller": "GARCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCFRVX",
+            "asset": "CCS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LSSM",
+            "max_amount": "500",
+            "expires_at_ledger": 500200,
+            "resource_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+            "event_version": 3,
+            "escrowed_amount": "500"
+          },
+          "expectedOutcome": "deduplicated_noop",
+          "expectedStateAfter": "Open"
+        }
+      ]
+    },
+    {
+      "id": "distinct-same-ledger-events",
+      "description": "Two events in the same ledger with distinct (tx_hash, event_index) are both applied.",
+      "initialState": "None",
+      "deliveries": [
+        {
+          "deliverySeq": 1,
+          "ledger": 500105,
+          "tx_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "event_index": 0,
+          "event_type": "SessionCreated",
+          "payload": {
+            "session_id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "buyer": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+            "seller": "GARCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCFRVX",
+            "asset": "CCS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LSSM",
+            "max_amount": "500",
+            "expires_at_ledger": 500200,
+            "resource_hash": "4444444444444444444444444444444444444444444444444444444444444444",
+            "event_version": 3,
+            "escrowed_amount": "500"
+          },
+          "expectedOutcome": "applied",
+          "expectedStateAfter": "Open"
+        },
+        {
+          "deliverySeq": 2,
+          "ledger": 500105,
+          "tx_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "event_index": 0,
+          "event_type": "SessionSettled",
+          "payload": {
+            "session_id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "seller": "GARCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCFRVX",
+            "asset": "CCS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LSSM",
+            "actual_amount": "350",
+            "usage_hash": "5555555555555555555555555555555555555555555555555555555555555555",
+            "event_version": 3,
+            "refunded_amount": "150"
+          },
+          "expectedOutcome": "applied",
+          "expectedStateAfter": "Settled"
+        }
+      ]
+    },
+    {
+      "id": "terminal-immutability-cancel-replay",
+      "description": "Replaying SessionCancelled or reordered SessionCreated after terminal Settled/Cancelled keeps terminal state immutable.",
+      "initialState": "Open",
+      "deliveries": [
+        {
+          "deliverySeq": 1,
+          "ledger": 500110,
+          "tx_hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "event_index": 0,
+          "event_type": "SessionCancelled",
+          "payload": {
+            "session_id": "6666666666666666666666666666666666666666666666666666666666666666",
+            "buyer": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+            "asset": "CCS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LSSM",
+            "event_version": 3,
+            "refunded_amount": "500"
+          },
+          "expectedOutcome": "applied",
+          "expectedStateAfter": "Cancelled"
+        },
+        {
+          "deliverySeq": 2,
+          "ledger": 500110,
+          "tx_hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "event_index": 0,
+          "event_type": "SessionCancelled",
+          "payload": {
+            "session_id": "6666666666666666666666666666666666666666666666666666666666666666",
+            "buyer": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+            "asset": "CCS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LSSM",
+            "event_version": 3,
+            "refunded_amount": "500"
+          },
+          "expectedOutcome": "deduplicated_noop",
+          "expectedStateAfter": "Cancelled"
+        }
+      ]
+    },
+    {
+      "id": "terminal-immutability-reject-and-recover",
+      "description": "SessionRejected and SessionRecovered terminal events remain immutable under duplicate replay.",
+      "initialState": "Open",
+      "deliveries": [
+        {
+          "deliverySeq": 1,
+          "ledger": 500120,
+          "tx_hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "event_index": 0,
+          "event_type": "SessionRejected",
+          "payload": {
+            "session_id": "7777777777777777777777777777777777777777777777777777777777777777",
+            "seller": "GARCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCFRVX",
+            "buyer": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+            "asset": "CCS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LSSM",
+            "event_version": 3,
+            "refunded_amount": "500"
+          },
+          "expectedOutcome": "applied",
+          "expectedStateAfter": "Rejected"
+        },
+        {
+          "deliverySeq": 2,
+          "ledger": 500120,
+          "tx_hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "event_index": 0,
+          "event_type": "SessionRejected",
+          "payload": {
+            "session_id": "7777777777777777777777777777777777777777777777777777777777777777",
+            "seller": "GARCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCFRVX",
+            "buyer": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+            "asset": "CCS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LSSM",
+            "event_version": 3,
+            "refunded_amount": "500"
+          },
+          "expectedOutcome": "deduplicated_noop",
+          "expectedStateAfter": "Rejected"
+        },
+        {
+          "deliverySeq": 3,
+          "ledger": 500250,
+          "tx_hash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "event_index": 0,
+          "event_type": "SessionRecovered",
+          "payload": {
+            "session_id": "8888888888888888888888888888888888888888888888888888888888888888",
+            "buyer": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+            "asset": "CCS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LJNFUWS2LSSM",
+            "event_version": 3,
+            "refunded_amount": "500",
+            "expired_at_ledger": 500200,
+            "recovered_at_ledger": 500250
+          },
+          "expectedOutcome": "applied",
+          "expectedStateAfter": "Recovered"
+        }
+      ]
+    }
+  ]
+}

@@ -4,15 +4,15 @@
   "files": [
     {
       "path": "contracts/upto-session/src/lib.rs",
-      "sha256": "b7e062a4a4406bb376e8d282c462c7b0cdec94b302fcaaa94017699624e8987b"
+      "sha256": "982adcd5412f09747e0b49c696d27e5df6b5affd6b10c2a37c1b119ad9805f84"
     },
     {
       "path": "contracts/upto-session/src/types.rs",
-      "sha256": "499cdb74367feaae2beffa2487f55a286ba1254b8744d10214d48c0abafd3013"
+      "sha256": "8ea7bb10324876def04e6f95a71d0b865453f638a8f94890088002d36dedc421"
     },
     {
       "path": "contracts/upto-session/src/errors.rs",
-      "sha256": "005e11986e1b4bb31daeb1753e076a771813909e37c0b60ff6ce554b8ed1885f"
+      "sha256": "09fe70fab62eebb4d1598729adfdb5fc1baf9a22db92be42c58710a50f6c7a39"
     },
     {
       "path": "contracts/upto-session/src/events.rs",
@@ -20,15 +20,15 @@
     },
     {
       "path": "artifacts/spec/upto-session.json",
-      "sha256": "bf8580094cb6569779d5249d589e8a42e44e6812810af5168ad5eca425f8fa07"
+      "sha256": "240c46a92107ba4ae284d7a505602ea796423186eea7ca5e6dc176996f87b08f"
     },
     {
       "path": "bindings/upto-session/src/index.ts",
-      "sha256": "0a18ed3cffbedb740ff4bd1f5a64f6e83e8ac78b2a3b0a068e5d76dcee186aad"
+      "sha256": "ce85bcd871043e0f4eb47a3e814c125aea823484e6e4188194ffe678f249ba6e"
     },
     {
       "path": "bindings/upto-session/package.json",
-      "sha256": "58ad03430fc0af3588dea4b7e8561bf4910d27e411bf50c366c23b1d6e517f48"
+      "sha256": "e908dd041fbf650b26e42e1b45cb2ee2242f18878f49568225c04f522202f7f7"
     },
     {
       "path": "artifacts/interface/upto-session-v3.json",

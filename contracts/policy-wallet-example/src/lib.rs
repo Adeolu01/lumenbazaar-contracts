@@ -2,8 +2,8 @@
 #![no_std]
 
 use soroban_sdk::{
-    contract, contracterror, contractevent, contractimpl, contracttype, xdr::ToXdr, Address,
-    Bytes, BytesN, Env, Vec,
+    contract, contracterror, contractevent, contractimpl, contracttype, xdr::ToXdr, Address, Bytes,
+    BytesN, Env, Vec,
 };
 
 pub const LEDGERS_PER_DAY: u32 = 17_280;
@@ -22,6 +22,21 @@ pub const AUTHORIZATION_NONCE_TTL_LEDGERS: u32 = 17_280 * 30; // 30 days retenti
 pub const DEFAULT_TTL_THRESHOLD: u32 = 100_000;
 pub const TTL_EXTENSION_AMOUNT: u32 = 1_000_000;
 
+// Owner recovery: a guardian can start a time-delayed handover that the current
+// owner can cancel at any point before it completes.
+pub const MIN_RECOVERY_DELAY_LEDGERS: u32 = LEDGERS_PER_DAY;
+pub const MAX_RECOVERY_DELAY_LEDGERS: u32 = LEDGERS_PER_DAY * 30;
+pub const RECOVERY_EXECUTION_WINDOW_LEDGERS: u32 = LEDGERS_PER_DAY * 7;
+
+// Authorization footprint budget: one payment writes at most four daily counter
+// entries (authorization count, total spend, seller spend, resource spend). The
+// per-agent daily budget bounds how many distinct entries those counters create.
+pub const ENTRIES_PER_FIRST_PAYMENT: u32 = 4;
+pub const MIN_FOOTPRINT_BUDGET: u32 = ENTRIES_PER_FIRST_PAYMENT;
+/// 2 shared counters + one entry per distinct seller and resource hash, at their maximum lengths.
+pub const MAX_FOOTPRINT_BUDGET: u32 = 2 + MAX_ALLOWED_SELLERS + MAX_ALLOWED_RESOURCE_HASHES;
+pub const DEFAULT_FOOTPRINT_BUDGET: u32 = MAX_FOOTPRINT_BUDGET;
+
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum DataKey {
@@ -39,6 +54,15 @@ pub enum DataKey {
     AuthorizationNonce(Address, BytesN<32>),
     /// Owner-managed cross-contract call targets an agent may invoke through the wallet.
     CallAllowlist(Address),
+    RecoveryGuardian,
+    OwnerRecovery,
+    /// Number of emergency revoke-all operations performed so far.
+    EmergencyEpoch,
+    /// Emergency epoch in which the agent's policy was granted (absent means 0).
+    PolicyEpoch(Address),
+    FootprintBudget,
+    /// Distinct daily counter entries created for the agent on a ledger day.
+    DailyFootprint(Address, u32),
 }
 
 #[contracttype]
@@ -56,7 +80,26 @@ pub enum PolicyDenialReason {
     ResourceHashNotAllowed,
     AuthorizationLimitExceeded,
     AmountExceedsDailyCap,
+    EmergencyRevoked,
+    FootprintBudgetExceeded,
     CallTargetNotAllowed,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RecoveryConfig {
+    pub guardian: Address,
+    pub delay_ledgers: u32,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OwnerRecoveryRequest {
+    pub new_owner: Address,
+    pub guardian: Address,
+    pub initiated_at_ledger: u32,
+    pub executable_at_ledger: u32,
+    pub expires_at_ledger: u32,
 }
 
 #[contracttype]
@@ -238,8 +281,69 @@ pub enum PolicyWalletError {
     InvalidPageLimit = 23,
     PolicyIndexFull = 24,
     InvalidCursor = 25,
-    CallTargetNotAllowed = 26,
-    InvalidCallAllowlist = 27,
+    InvalidRecoveryGuardian = 26,
+    InvalidRecoveryDelay = 27,
+    RecoveryGuardianNotSet = 28,
+    RecoveryPending = 29,
+    RecoveryNotFound = 30,
+    RecoveryNotReady = 31,
+    RecoveryExpired = 32,
+    EmergencyRevoked = 33,
+    InvalidFootprintBudget = 34,
+    FootprintBudgetExceeded = 35,
+    CallTargetNotAllowed = 36,
+    InvalidCallAllowlist = 37,
+}
+
+/// Emitted when the owner configures or clears the recovery guardian.
+#[contractevent]
+pub struct RecoveryGuardianUpdated {
+    #[topic]
+    pub owner: Address,
+    pub guardian: Option<Address>,
+    pub delay_ledgers: u32,
+}
+
+#[contractevent]
+pub struct OwnerRecoveryInitiated {
+    #[topic]
+    pub guardian: Address,
+    #[topic]
+    pub new_owner: Address,
+    pub executable_at_ledger: u32,
+    pub expires_at_ledger: u32,
+}
+
+#[contractevent]
+pub struct OwnerRecoveryCancelled {
+    #[topic]
+    pub owner: Address,
+    pub new_owner: Address,
+}
+
+#[contractevent]
+pub struct OwnerRecovered {
+    #[topic]
+    pub old_owner: Address,
+    #[topic]
+    pub new_owner: Address,
+    pub emergency_epoch: u32,
+}
+
+/// Emitted when the owner invalidates every agent policy in one operation.
+#[contractevent]
+pub struct EmergencyRevokeAll {
+    #[topic]
+    pub owner: Address,
+    pub epoch: u32,
+    pub revoked_at_ledger: u32,
+}
+
+#[contractevent]
+pub struct FootprintBudgetUpdated {
+    #[topic]
+    pub owner: Address,
+    pub max_entries: u32,
 }
 
 /// Emitted once when the owner revokes an agent's policy.
@@ -314,6 +418,7 @@ impl PolicyWalletExampleContract {
             .storage()
             .instance()
             .get::<_, SpendingPolicy>(&DataKey::Policy(agent.clone()))
+            .filter(|_| policy_epoch(&env, &agent) == read_emergency_epoch(&env))
             .map(|existing| existing.revision)
             .unwrap_or(0);
 
@@ -327,13 +432,24 @@ impl PolicyWalletExampleContract {
 
         policy.revision = next_revision;
 
-        let policy_id = compute_policy_configuration_digest(&env, &read_config(&env)?.owner, &policy);
+        let policy_id =
+            compute_policy_configuration_digest(&env, &read_config(&env)?.owner, &policy);
         update_agent_policy_index_on_upsert(&env, &agent, &policy_id)?;
 
         // Setting a policy is an explicit re-grant and clears a revocation.
         env.storage()
             .instance()
             .remove(&DataKey::RevokedPolicy(agent.clone()));
+        let epoch = read_emergency_epoch(&env);
+        if epoch == 0 {
+            env.storage()
+                .instance()
+                .remove(&DataKey::PolicyEpoch(agent.clone()));
+        } else {
+            env.storage()
+                .instance()
+                .set(&DataKey::PolicyEpoch(agent.clone()), &epoch);
+        }
         env.storage()
             .instance()
             .set(&DataKey::Policy(agent), &policy);
@@ -342,6 +458,227 @@ impl PolicyWalletExampleContract {
             .extend_ttl(DEFAULT_TTL_THRESHOLD, TTL_EXTENSION_AMOUNT);
 
         Ok(())
+    }
+
+    /// Owner-only: invalidates every agent policy in constant time by advancing
+    /// the emergency epoch. Policies granted before the call fail closed with
+    /// `EmergencyRevoked` (including nonce replays) until the owner grants them
+    /// again with `set_policy`, which then starts from revision 0 like a grant
+    /// after `revoke_policy`. Daily counters are left untouched, and repeated
+    /// calls keep advancing the epoch.
+    pub fn emergency_revoke_all(env: Env) -> Result<u32, PolicyWalletError> {
+        let owner = read_config(&env)?.owner;
+        owner.require_auth();
+        let epoch = bump_emergency_epoch(&env)?;
+        extend_instance_ttl(&env);
+        EmergencyRevokeAll {
+            owner,
+            epoch,
+            revoked_at_ledger: env.ledger().sequence(),
+        }
+        .publish(&env);
+        Ok(epoch)
+    }
+
+    /// Number of emergency revoke-all operations performed so far.
+    pub fn get_emergency_epoch(env: Env) -> u32 {
+        read_emergency_epoch(&env)
+    }
+
+    /// Owner-only: configures the guardian that may start a delayed owner
+    /// recovery. The guardian must differ from the owner and the delay must be
+    /// within `MIN_RECOVERY_DELAY_LEDGERS..=MAX_RECOVERY_DELAY_LEDGERS`. It
+    /// cannot be changed while a recovery is pending.
+    pub fn set_recovery_guardian(
+        env: Env,
+        guardian: Address,
+        delay_ledgers: u32,
+    ) -> Result<(), PolicyWalletError> {
+        let owner = read_config(&env)?.owner;
+        owner.require_auth();
+        if guardian == owner {
+            return Err(PolicyWalletError::InvalidRecoveryGuardian);
+        }
+        if !(MIN_RECOVERY_DELAY_LEDGERS..=MAX_RECOVERY_DELAY_LEDGERS).contains(&delay_ledgers) {
+            return Err(PolicyWalletError::InvalidRecoveryDelay);
+        }
+        if live_recovery(&env).is_some() {
+            return Err(PolicyWalletError::RecoveryPending);
+        }
+        env.storage().instance().set(
+            &DataKey::RecoveryGuardian,
+            &RecoveryConfig {
+                guardian: guardian.clone(),
+                delay_ledgers,
+            },
+        );
+        extend_instance_ttl(&env);
+        RecoveryGuardianUpdated {
+            owner,
+            guardian: Some(guardian),
+            delay_ledgers,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    /// Owner-only: removes the recovery guardian. Fails while a recovery is pending.
+    pub fn clear_recovery_guardian(env: Env) -> Result<(), PolicyWalletError> {
+        let owner = read_config(&env)?.owner;
+        owner.require_auth();
+        if !env.storage().instance().has(&DataKey::RecoveryGuardian) {
+            return Err(PolicyWalletError::RecoveryGuardianNotSet);
+        }
+        if live_recovery(&env).is_some() {
+            return Err(PolicyWalletError::RecoveryPending);
+        }
+        env.storage().instance().remove(&DataKey::RecoveryGuardian);
+        env.storage().instance().remove(&DataKey::OwnerRecovery);
+        RecoveryGuardianUpdated {
+            owner,
+            guardian: None,
+            delay_ledgers: 0,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    pub fn get_recovery_guardian(env: Env) -> Option<RecoveryConfig> {
+        env.storage().instance().get(&DataKey::RecoveryGuardian)
+    }
+
+    /// Guardian-only: starts a recovery that hands ownership to `new_owner` after
+    /// the configured delay. The request stays executable for
+    /// `RECOVERY_EXECUTION_WINDOW_LEDGERS`; an expired request can be replaced.
+    pub fn initiate_owner_recovery(
+        env: Env,
+        new_owner: Address,
+    ) -> Result<OwnerRecoveryRequest, PolicyWalletError> {
+        let config = read_config(&env)?;
+        let recovery_config: RecoveryConfig = env
+            .storage()
+            .instance()
+            .get(&DataKey::RecoveryGuardian)
+            .ok_or(PolicyWalletError::RecoveryGuardianNotSet)?;
+        recovery_config.guardian.require_auth();
+        if new_owner == config.owner {
+            return Err(PolicyWalletError::InvalidOwner);
+        }
+        if live_recovery(&env).is_some() {
+            return Err(PolicyWalletError::RecoveryPending);
+        }
+        let now = env.ledger().sequence();
+        let executable_at_ledger = now
+            .checked_add(recovery_config.delay_ledgers)
+            .ok_or(PolicyWalletError::InvalidRecoveryDelay)?;
+        let expires_at_ledger = executable_at_ledger
+            .checked_add(RECOVERY_EXECUTION_WINDOW_LEDGERS)
+            .ok_or(PolicyWalletError::InvalidRecoveryDelay)?;
+        let request = OwnerRecoveryRequest {
+            new_owner: new_owner.clone(),
+            guardian: recovery_config.guardian.clone(),
+            initiated_at_ledger: now,
+            executable_at_ledger,
+            expires_at_ledger,
+        };
+        env.storage()
+            .instance()
+            .set(&DataKey::OwnerRecovery, &request);
+        extend_instance_ttl(&env);
+        OwnerRecoveryInitiated {
+            guardian: recovery_config.guardian,
+            new_owner,
+            executable_at_ledger,
+            expires_at_ledger,
+        }
+        .publish(&env);
+        Ok(request)
+    }
+
+    /// Owner-only: cancels a pending (or stale) recovery request.
+    pub fn cancel_owner_recovery(env: Env) -> Result<(), PolicyWalletError> {
+        let owner = read_config(&env)?.owner;
+        owner.require_auth();
+        let request: OwnerRecoveryRequest = env
+            .storage()
+            .instance()
+            .get(&DataKey::OwnerRecovery)
+            .ok_or(PolicyWalletError::RecoveryNotFound)?;
+        env.storage().instance().remove(&DataKey::OwnerRecovery);
+        OwnerRecoveryCancelled {
+            owner,
+            new_owner: request.new_owner,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    /// New-owner-only: completes a recovery once its delay has elapsed and before
+    /// it expires. Ownership moves to the new owner, any pending owner rotation
+    /// and the recovery guardian are cleared, and every existing agent policy is
+    /// invalidated through the emergency epoch because the previous owner key is
+    /// presumed lost or compromised.
+    pub fn complete_owner_recovery(env: Env) -> Result<Address, PolicyWalletError> {
+        let mut config = read_config(&env)?;
+        let request: OwnerRecoveryRequest = env
+            .storage()
+            .instance()
+            .get(&DataKey::OwnerRecovery)
+            .ok_or(PolicyWalletError::RecoveryNotFound)?;
+        let now = env.ledger().sequence();
+        if now < request.executable_at_ledger {
+            return Err(PolicyWalletError::RecoveryNotReady);
+        }
+        if now >= request.expires_at_ledger {
+            return Err(PolicyWalletError::RecoveryExpired);
+        }
+        request.new_owner.require_auth();
+
+        let old_owner = config.owner.clone();
+        let epoch = bump_emergency_epoch(&env)?;
+        config.owner = request.new_owner.clone();
+        env.storage().instance().set(&DataKey::Config, &config);
+        env.storage().instance().remove(&DataKey::OwnerRotation);
+        env.storage().instance().remove(&DataKey::OwnerRecovery);
+        env.storage().instance().remove(&DataKey::RecoveryGuardian);
+        extend_instance_ttl(&env);
+        OwnerRecovered {
+            old_owner,
+            new_owner: request.new_owner.clone(),
+            emergency_epoch: epoch,
+        }
+        .publish(&env);
+        Ok(request.new_owner)
+    }
+
+    /// The recovery request, if one is stored and still inside its execution window.
+    pub fn get_owner_recovery(env: Env) -> Option<OwnerRecoveryRequest> {
+        live_recovery(&env)
+    }
+
+    /// Owner-only: sets the maximum number of distinct daily counter entries one
+    /// agent may create per ledger day (`MIN_FOOTPRINT_BUDGET..=MAX_FOOTPRINT_BUDGET`).
+    pub fn set_footprint_budget(env: Env, max_entries: u32) -> Result<(), PolicyWalletError> {
+        let owner = read_config(&env)?.owner;
+        owner.require_auth();
+        if !(MIN_FOOTPRINT_BUDGET..=MAX_FOOTPRINT_BUDGET).contains(&max_entries) {
+            return Err(PolicyWalletError::InvalidFootprintBudget);
+        }
+        env.storage()
+            .instance()
+            .set(&DataKey::FootprintBudget, &max_entries);
+        extend_instance_ttl(&env);
+        FootprintBudgetUpdated { owner, max_entries }.publish(&env);
+        Ok(())
+    }
+
+    pub fn get_footprint_budget(env: Env) -> u32 {
+        read_footprint_budget(&env)
+    }
+
+    /// Distinct daily counter entries the agent has created on the current ledger day.
+    pub fn daily_footprint(env: Env, agent: Address) -> u32 {
+        read_daily_footprint(&env, &agent, current_ledger_day(&env))
     }
 
     /// Owner-only: removes the agent's policy so every later check and
@@ -404,7 +741,11 @@ impl PolicyWalletExampleContract {
     ) -> Result<BytesN<32>, PolicyWalletError> {
         let config = read_config(&env)?;
         let policy = read_policy(&env, &agent)?;
-        Ok(compute_policy_configuration_digest(&env, &config.owner, &policy))
+        Ok(compute_policy_configuration_digest(
+            &env,
+            &config.owner,
+            &policy,
+        ))
     }
 
     pub fn get_policy_revision(env: Env, agent: Address) -> Result<u32, PolicyWalletError> {
@@ -545,8 +886,18 @@ impl PolicyWalletExampleContract {
         let policy = env
             .storage()
             .instance()
-            .get::<_, SpendingPolicy>(&DataKey::Policy(agent))
+            .get::<_, SpendingPolicy>(&DataKey::Policy(agent.clone()))
             .ok_or(PolicyWalletError::PolicyNotFound)?;
+
+        if policy_epoch(&env, &agent) != read_emergency_epoch(&env) {
+            return Ok(PolicyActiveWindowStatus {
+                status: PolicyStatus::Revoked,
+                current_ledger,
+                valid_from_ledger: policy.valid_from_ledger,
+                valid_until_ledger: policy.valid_until_ledger,
+                next_boundary_ledger: None,
+            });
+        }
 
         let from = policy.valid_from_ledger;
         let until = policy.valid_until_ledger;
@@ -760,10 +1111,17 @@ impl PolicyWalletExampleContract {
     ) -> Result<PaymentAuthorizationOutcome, PolicyWalletError> {
         agent.require_auth();
 
+        // A replay must not outlive an emergency revoke-all.
+        ensure_policy_current(&env, &agent)?;
+
         let request_hash = compute_request_hash(&env, &seller, &asset, amount, &resource_hash);
         let nonce_key = DataKey::AuthorizationNonce(agent.clone(), nonce);
 
-        if let Some(record) = env.storage().instance().get::<_, AuthorizationRecord>(&nonce_key) {
+        if let Some(record) = env
+            .storage()
+            .instance()
+            .get::<_, AuthorizationRecord>(&nonce_key)
+        {
             if record.request_hash != request_hash {
                 return Err(PolicyWalletError::ReplayConflict);
             }
@@ -898,8 +1256,7 @@ impl PolicyWalletExampleContract {
         Ok(read_config(&env)?.owner)
     }
 
-    /// Test-only: `Storage::get_ttl` is exposed by the SDK solely under
-    /// `testutils`, so this query is not part of the production contract.
+    /// Test-only: `Instance::get_ttl` exists solely under the SDK `testutils` feature.
     #[cfg(test)]
     pub fn get_storage_ttl_health(env: Env) -> StorageTtlHealth {
         use soroban_sdk::testutils::storage::Instance as _;
@@ -935,10 +1292,90 @@ fn read_policy(env: &Env, agent: &Address) -> Result<SpendingPolicy, PolicyWalle
     {
         return Err(PolicyWalletError::PolicyRevoked);
     }
-    env.storage()
+    let policy: SpendingPolicy = env
+        .storage()
         .instance()
         .get(&DataKey::Policy(agent.clone()))
-        .ok_or(PolicyWalletError::PolicyNotFound)
+        .ok_or(PolicyWalletError::PolicyNotFound)?;
+    ensure_policy_current(env, agent)?;
+    Ok(policy)
+}
+
+fn read_emergency_epoch(env: &Env) -> u32 {
+    env.storage()
+        .instance()
+        .get(&DataKey::EmergencyEpoch)
+        .unwrap_or(0)
+}
+
+fn bump_emergency_epoch(env: &Env) -> Result<u32, PolicyWalletError> {
+    let next = read_emergency_epoch(env)
+        .checked_add(1)
+        .ok_or(PolicyWalletError::RevisionOverflow)?;
+    env.storage()
+        .instance()
+        .set(&DataKey::EmergencyEpoch, &next);
+    Ok(next)
+}
+
+fn policy_epoch(env: &Env, agent: &Address) -> u32 {
+    env.storage()
+        .instance()
+        .get(&DataKey::PolicyEpoch(agent.clone()))
+        .unwrap_or(0)
+}
+
+/// Fails closed when the agent's policy predates the latest emergency revoke-all.
+fn ensure_policy_current(env: &Env, agent: &Address) -> Result<(), PolicyWalletError> {
+    if env
+        .storage()
+        .instance()
+        .has(&DataKey::Policy(agent.clone()))
+        && policy_epoch(env, agent) != read_emergency_epoch(env)
+    {
+        return Err(PolicyWalletError::EmergencyRevoked);
+    }
+    Ok(())
+}
+
+/// The stored recovery request, only while it has not passed its expiry ledger.
+fn live_recovery(env: &Env) -> Option<OwnerRecoveryRequest> {
+    env.storage()
+        .instance()
+        .get::<_, OwnerRecoveryRequest>(&DataKey::OwnerRecovery)
+        .filter(|request| env.ledger().sequence() < request.expires_at_ledger)
+}
+
+fn read_footprint_budget(env: &Env) -> u32 {
+    env.storage()
+        .instance()
+        .get(&DataKey::FootprintBudget)
+        .unwrap_or(DEFAULT_FOOTPRINT_BUDGET)
+}
+
+fn read_daily_footprint(env: &Env, agent: &Address, ledger_day: u32) -> u32 {
+    env.storage()
+        .instance()
+        .get(&DataKey::DailyFootprint(agent.clone(), ledger_day))
+        .unwrap_or(0)
+}
+
+/// Counts the daily counter entries a payment would create for the first time.
+fn new_footprint_entries(
+    env: &Env,
+    agent: &Address,
+    seller: &Address,
+    resource_hash: &BytesN<32>,
+    ledger_day: u32,
+) -> u32 {
+    let storage = env.storage().instance();
+    let keys = [
+        DataKey::DailyAuthCount(agent.clone(), ledger_day),
+        DataKey::DailySpend(agent.clone(), ledger_day),
+        DataKey::DailySellerSpend(agent.clone(), seller.clone(), ledger_day),
+        DataKey::DailyResourceSpend(agent.clone(), resource_hash.clone(), ledger_day),
+    ];
+    keys.iter().filter(|key| !storage.has(*key)).count() as u32
 }
 
 fn has_duplicate_addresses(items: &Vec<Address>) -> bool {
@@ -1027,10 +1464,10 @@ fn validate_policy(env: &Env, policy: &SpendingPolicy) -> Result<(), PolicyWalle
         return Err(PolicyWalletError::InvalidPolicy);
     }
     for i in 0..asset_limits_len {
-        let limit = match policy.asset_limits.get(i) {
-            Some(l) => l,
-            None => return Err(PolicyWalletError::InvalidPolicy),
-        };
+        let limit = policy
+            .asset_limits
+            .get(i)
+            .ok_or(PolicyWalletError::InvalidPolicy)?;
         if !policy.allowed_assets.contains(&limit.asset) {
             return Err(PolicyWalletError::InvalidPolicy);
         }
@@ -1043,10 +1480,12 @@ fn validate_policy(env: &Env, policy: &SpendingPolicy) -> Result<(), PolicyWalle
             return Err(PolicyWalletError::InvalidPolicy);
         }
         for j in (i + 1)..asset_limits_len {
-            if let Some(other) = policy.asset_limits.get(j) {
-                if limit.asset == other.asset {
-                    return Err(PolicyWalletError::InvalidPolicy);
-                }
+            let other = policy
+                .asset_limits
+                .get(j)
+                .ok_or(PolicyWalletError::InvalidPolicy)?;
+            if limit.asset == other.asset {
+                return Err(PolicyWalletError::InvalidPolicy);
             }
         }
     }
@@ -1098,6 +1537,8 @@ fn denial_reason_for(err: &PolicyWalletError) -> PolicyDenialReason {
             PolicyDenialReason::AuthorizationLimitExceeded
         }
         PolicyWalletError::AmountExceedsDailyCap => PolicyDenialReason::AmountExceedsDailyCap,
+        PolicyWalletError::EmergencyRevoked => PolicyDenialReason::EmergencyRevoked,
+        PolicyWalletError::FootprintBudgetExceeded => PolicyDenialReason::FootprintBudgetExceeded,
         PolicyWalletError::CallTargetNotAllowed => PolicyDenialReason::CallTargetNotAllowed,
         _ => PolicyDenialReason::None,
     }
@@ -1210,6 +1651,14 @@ fn validate_payment(
         }
     }
 
+    let new_entries = new_footprint_entries(env, agent, seller, resource_hash, ledger_day);
+    let next_footprint = read_daily_footprint(env, agent, ledger_day)
+        .checked_add(new_entries)
+        .ok_or(PolicyWalletError::FootprintBudgetExceeded)?;
+    if next_footprint > read_footprint_budget(env) {
+        return Err(PolicyWalletError::FootprintBudgetExceeded);
+    }
+
     Ok(())
 }
 
@@ -1242,6 +1691,15 @@ fn record_payment_spend(
     amount: i128,
     ledger_day: u32,
 ) -> Result<(), PolicyWalletError> {
+    let new_entries = new_footprint_entries(env, agent, seller, resource_hash, ledger_day);
+    let next_footprint = read_daily_footprint(env, agent, ledger_day)
+        .checked_add(new_entries)
+        .ok_or(PolicyWalletError::FootprintBudgetExceeded)?;
+    env.storage().instance().set(
+        &DataKey::DailyFootprint(agent.clone(), ledger_day),
+        &next_footprint,
+    );
+
     let auth_count = read_daily_auth_count(env, agent, ledger_day);
     let next_auth_count = auth_count
         .checked_add(1)
@@ -1388,7 +1846,9 @@ fn update_agent_policy_index_on_upsert(
 
     stored.push_back(policy_id.clone());
     env.storage().instance().set(&key, &stored);
-    env.storage().instance().extend_ttl(DEFAULT_TTL_THRESHOLD, TTL_EXTENSION_AMOUNT);
+    env.storage()
+        .instance()
+        .extend_ttl(DEFAULT_TTL_THRESHOLD, TTL_EXTENSION_AMOUNT);
     Ok(())
 }
 

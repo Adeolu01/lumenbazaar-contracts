@@ -64,6 +64,155 @@
   {
     "event_v0": {
       "data_format": "map",
+      "doc": "Emitted when the owner invalidates every agent policy in one operation.",
+      "lib": "",
+      "name": "EmergencyRevokeAll",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "epoch",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "revoked_at_ledger",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "emergency_revoke_all"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "FootprintBudgetUpdated",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "max_entries",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "footprint_budget_updated"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "OwnerRecovered",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "old_owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "new_owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "emergency_epoch",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "owner_recovered"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "OwnerRecoveryCancelled",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "new_owner",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "owner_recovery_cancelled"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "OwnerRecoveryInitiated",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "guardian",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "new_owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "executable_at_ledger",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "expires_at_ledger",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "owner_recovery_initiated"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
       "doc": "",
       "lib": "",
       "name": "PolicyDecisionCommitted",
@@ -105,6 +254,41 @@
       ],
       "prefix_topics": [
         "policy_decision_committed"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when the owner configures or clears the recovery guardian.",
+      "lib": "",
+      "name": "RecoveryGuardianUpdated",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "guardian",
+          "type": {
+            "option": {
+              "value_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "delay_ledgers",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "recovery_guardian_updated"
       ]
     }
   },
@@ -286,6 +470,25 @@
   },
   {
     "function_v0": {
+      "doc": "Owner-only: cancels a pending (or stale) recovery request.",
+      "inputs": [],
+      "name": "cancel_owner_recovery",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [],
       "name": "cancel_owner_rotation",
@@ -384,6 +587,44 @@
   },
   {
     "function_v0": {
+      "doc": "Owner-only: removes the recovery guardian. Fails while a recovery is pending.",
+      "inputs": [],
+      "name": "clear_recovery_guardian",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "New-owner-only: completes a recovery once its delay has elapsed and before\\nit expires. Ownership moves to the new owner, any pending owner rotation\\nand the recovery guardian are cleared, and every existing agent policy is\\ninvalidated through the emergency epoch because the previous owner key is\\npresumed lost or compromised.",
+      "inputs": [],
+      "name": "complete_owner_recovery",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [
         {
@@ -406,6 +647,41 @@
               }
             },
             "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Distinct daily counter entries the agent has created on the current ledger day.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        }
+      ],
+      "name": "daily_footprint",
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner-only: invalidates every agent policy in constant time by advancing\\nthe emergency epoch. Policies granted before the call fail closed with\\n`EmergencyRevoked` (including nonce replays) until the owner grants them\\nagain with `set_policy`, which then starts from revision 0 like a grant\\nafter `revoke_policy`. Daily counters are left untouched, and repeated\\ncalls keep advancing the epoch.",
+      "inputs": [],
+      "name": "emergency_revoke_all",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "u32"
           }
         }
       ]
@@ -593,6 +869,26 @@
   },
   {
     "function_v0": {
+      "doc": "Number of emergency revoke-all operations performed so far.",
+      "inputs": [],
+      "name": "get_emergency_epoch",
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [],
+      "name": "get_footprint_budget",
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [],
       "name": "get_owner",
@@ -605,6 +901,24 @@
               }
             },
             "ok_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The recovery request, if one is stored and still inside its execution window.",
+      "inputs": [],
+      "name": "get_owner_recovery",
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "OwnerRecoveryRequest"
+              }
+            }
           }
         }
       ]
@@ -763,6 +1077,24 @@
   {
     "function_v0": {
       "doc": "",
+      "inputs": [],
+      "name": "get_recovery_guardian",
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "RecoveryConfig"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
       "inputs": [
         {
           "doc": "",
@@ -785,6 +1117,35 @@
               }
             },
             "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Guardian-only: starts a recovery that hands ownership to `new_owner` after\\nthe configured delay. The request stays executable for\\n`RECOVERY_EXECUTION_WINDOW_LEDGERS`; an expired request can be replaced.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type": "address"
+        }
+      ],
+      "name": "initiate_owner_recovery",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": {
+              "udt": {
+                "name": "OwnerRecoveryRequest"
+              }
+            }
           }
         }
       ]
@@ -969,6 +1330,31 @@
   },
   {
     "function_v0": {
+      "doc": "Owner-only: sets the maximum number of distinct daily counter entries one\\nagent may create per ledger day (`MIN_FOOTPRINT_BUDGET..=MAX_FOOTPRINT_BUDGET`).",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "max_entries",
+          "type": "u32"
+        }
+      ],
+      "name": "set_footprint_budget",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [
         {
@@ -987,6 +1373,36 @@
         }
       ],
       "name": "set_policy",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner-only: configures the guardian that may start a delayed owner\\nrecovery. The guardian must differ from the owner and the delay must be\\nwithin `MIN_RECOVERY_DELAY_LEDGERS..=MAX_RECOVERY_DELAY_LEDGERS`. It\\ncannot be changed while a recovery is pending.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "guardian",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "delay_ledgers",
+          "type": "u32"
+        }
+      ],
+      "name": "set_recovery_guardian",
       "outputs": [
         {
           "result": {
@@ -1214,13 +1630,63 @@
         },
         {
           "doc": "",
-          "name": "CallTargetNotAllowed",
+          "name": "InvalidRecoveryGuardian",
           "value": 26
         },
         {
           "doc": "",
-          "name": "InvalidCallAllowlist",
+          "name": "InvalidRecoveryDelay",
           "value": 27
+        },
+        {
+          "doc": "",
+          "name": "RecoveryGuardianNotSet",
+          "value": 28
+        },
+        {
+          "doc": "",
+          "name": "RecoveryPending",
+          "value": 29
+        },
+        {
+          "doc": "",
+          "name": "RecoveryNotFound",
+          "value": 30
+        },
+        {
+          "doc": "",
+          "name": "RecoveryNotReady",
+          "value": 31
+        },
+        {
+          "doc": "",
+          "name": "RecoveryExpired",
+          "value": 32
+        },
+        {
+          "doc": "",
+          "name": "EmergencyRevoked",
+          "value": 33
+        },
+        {
+          "doc": "",
+          "name": "InvalidFootprintBudget",
+          "value": 34
+        },
+        {
+          "doc": "",
+          "name": "FootprintBudgetExceeded",
+          "value": 35
+        },
+        {
+          "doc": "",
+          "name": "CallTargetNotAllowed",
+          "value": 36
+        },
+        {
+          "doc": "",
+          "name": "InvalidCallAllowlist",
+          "value": 37
         }
       ],
       "doc": "",
@@ -1278,6 +1744,40 @@
       ],
       "lib": "",
       "name": "AuthorizationRecord"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "executable_at_ledger",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "expires_at_ledger",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "guardian",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "initiated_at_ledger",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type": "address"
+        }
+      ],
+      "lib": "",
+      "name": "OwnerRecoveryRequest"
     }
   },
   {
@@ -1417,6 +1917,25 @@
       ],
       "lib": "",
       "name": "PolicyPreviewResult"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "delay_ledgers",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "guardian",
+          "type": "address"
+        }
+      ],
+      "lib": "",
+      "name": "RecoveryConfig"
     }
   },
   {
@@ -1719,6 +2238,18 @@
           "void_v0": {
             "doc": "",
             "name": "AmountExceedsDailyCap"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "EmergencyRevoked"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "FootprintBudgetExceeded"
           }
         },
         {

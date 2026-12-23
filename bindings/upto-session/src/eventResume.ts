@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
 import { Buffer } from "buffer";
 import { sha256Hex } from "./sha256.js";
 

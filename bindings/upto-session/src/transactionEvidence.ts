@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // Hand-written helpers copied into the generated binding by
 // scripts/generate-bindings.mjs. Edit this template, not the copy in
 // bindings/upto-session/src.

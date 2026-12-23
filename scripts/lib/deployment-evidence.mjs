@@ -1,3 +1,5 @@
+import { parseUtcTimestamp } from "./manifest-expiry.mjs";
+
 export const testnetNetwork = Object.freeze({
   name: "Test SDF Network",
   passphrase: "Test SDF Network ; September 2015",
@@ -26,6 +28,10 @@ const liveEvidenceCases = new Set([
 
 export function validateDeploymentManifest(manifest, source, label) {
   validatePublicEnvelope(manifest, source, label);
+
+  if (manifest.expiresAt !== undefined && parseUtcTimestamp(manifest.expiresAt) === null) {
+    throw new Error(`${label} has a malformed expiresAt timestamp.`);
+  }
 
   if (!accountPattern.test(manifest.deployer)) {
     throw new Error(`${label} contains an invalid deployer account.`);

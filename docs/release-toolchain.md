@@ -182,3 +182,45 @@ Native estimates are deterministic for the pinned SDK but they are **not** a dep
 they measure local host execution, not RPC simulation or live ledger rent on the target network.
 Use them for regression tracking, and run RPC simulation before production fee budgeting. The
 scheduled native/RPC differential in `docs/native-rpc-differential.md` is the complementary check.
+
+## Binding spec hash verification
+
+`node scripts/verify-binding-spec-hash.mjs` checks that the `ContractSpec` embedded in
+`bindings/upto-session/src/index.ts` matches the record in `bindings/upto-session/spec-hash.json`
+and is aligned with the frozen spec `artifacts/spec/upto-session.json`.
+
+- The binding digest is SHA-256 over the sorted base64 spec entries joined with `\n`. The frozen spec
+  digest is SHA-256 of the file with CRLF normalized to LF.
+- Exit `0`: verified. Exit `1`: digest drift, or entries missing from or not in the frozen spec
+  (the missing and extra entries are listed). Exit `2`: unreadable or malformed input, including a
+  missing, empty, duplicated, unsorted or non-canonical spec array, or a malformed record.
+- `--json` prints a machine-readable result. `--write` refreshes the record; it is run by
+  `scripts/generate-bindings.mjs`, so regenerate the binding rather than editing the record by hand.
+- Decoding entries requires the binding dependencies (`npm --prefix bindings/upto-session ci`).
+
+## Manifest checks before release
+
+Before citing a deployment manifest as release evidence, run both read-only
+checks and keep their JSON output with the evidence:
+
+```bash
+node scripts/testnet/check-manifest-expiry.mjs --manifest <manifest> --as-of <release time>
+node scripts/testnet/signer-role-matrix.mjs --manifest <manifest>
+```
+
+See [deployments/README.md](../deployments/README.md) for reasons and exit codes.
+
+## Soroban RPC Protocol Compatibility Matrix (#342)
+
+`scripts/lib/rpc-compatibility.mjs` defines the supported Soroban RPC protocol matrix (`21.x`, `22.x`, `23.x`), distinguishing required methods (`getHealth`, `getLatestLedger`, `simulateTransaction`, `sendTransaction`, `getTransaction`, `getLedgerEntries`, `getEvents`) from optional methods (`getVersionInfo`, `getFeeStats`, `getTransactions`). Deployment mutations fail closed when any required method is missing, while bounded unknown fields in newer responses are ignored safely.
+
+## Content-Addressed Release Artifact Index
+
+`node scripts/generate-release-index.mjs` writes a deterministic, digest-addressed
+index (`artifacts/audit-readiness/release-index.json`) covering every required
+release role (`wasm`, `spec`, `bindings`, `manifest`, `provenance`, and
+`security-evidence`) with `algorithm`, `digest` (SHA-256), `size`, `mediaType`,
+and repository-relative `path`. `node scripts/check-release-index.mjs` verifies
+deterministic sorting, required role completeness, absence of mutable URLs as sole
+identity, and exact byte-for-byte SHA-256 + size integrity before publishing or
+consuming a release.

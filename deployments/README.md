@@ -89,6 +89,21 @@ Run the resumable deployment tests with:
 node --test scripts/lib/deploy-journal.test.mjs
 ```
 
+## Archived RPC simulation evidence
+
+`scripts/lib/simulation-evidence.mjs` canonicalizes and sanitizes Soroban RPC
+`simulateTransaction` responses before archiving them under
+`artifacts/testnet/simulations/`. Raw authorization entries, Stellar secret
+seeds (`S...`), signed envelopes, restore preambles, and large diagnostic
+payloads are redacted or hashed (`requestDigest`, `transactionDataDigest`) while
+preserving ledger, resource fee, cost, and result status.
+`scripts/check-deployment-evidence.mjs` verifies any `simulationEvidence`
+references in deployment manifests (and enforces them on `schemaVersion >= 3`).
+
+```bash
+node --test scripts/lib/simulation-evidence.test.mjs
+```
+
 ## Generating public manifests
 
 The deploy and initialize scripts record every transaction hash in the ignored
@@ -336,3 +351,62 @@ Run `node scripts/testnet/preflight-testnet.mjs` (optionally `--dry-run`, `--con
 | `[ARTIFACTS]` | Each WASM in `target/wasm32v1-none/release/` exists and matches the reviewed SHA-256 |
 
 `--dry-run` reports synthetic network, funding and artifact results and needs no network or built artifacts.
+
+## Manifest expiry
+
+`scripts/testnet/check-manifest-expiry.mjs` reports whether a local or published
+manifest is still usable. It reads one file and prints JSON; it never runs the
+Stellar CLI, contacts the network or writes anything.
+
+```bash
+node scripts/testnet/check-manifest-expiry.mjs --dry-run \
+  --manifest deployments/testnet-2026-10-20.json --as-of 2026-12-20T00:00:00Z
+```
+
+A manifest is issued at its earliest network `createdAt` (or `generatedAt` when
+it has no network evidence) and expires at `expiresAt` when present, otherwise 90
+days after issue. `--max-age-days` changes the age; together with `expiresAt` the
+earlier of the two applies. The expiry instant itself counts as expired. Without
+`--as-of` the current time is used, so pin it for reproducible output.
+
+Exit code `0` is valid, `1` is expired or invalid, `2` means the file or the
+arguments could not be read. Reasons: `expired`, `issued_in_future`,
+`expiry_not_after_issue`, `malformed_expiry`, `malformed_timestamp`,
+`missing_timestamp`, `unsupported_network`, `manifest_not_object`,
+`invalid_as_of`, `invalid_max_age`.
+
+`expiresAt` is optional and set by the operator as a UTC timestamp such as
+`2027-01-01T00:00:00Z`. The public manifest generator copies it, and
+`initialize-testnet.mjs` and `verify-testnet.mjs` refuse to run (outside
+`--dry-run`) once it has passed. To recover, redeploy and publish a new manifest;
+published manifests stay immutable.
+
+## Signer role matrix
+
+| Operation | Signing role | Manifest field |
+| --- | --- | --- |
+| `upload` | deployer | `deployer` |
+| `deploy` | deployer | `deployer` |
+| `initialize` | admin | `admin` |
+
+```bash
+node scripts/testnet/signer-role-matrix.mjs --dry-run \
+  --manifest deployments/testnet-2026-10-20.json
+```
+
+The command lists every contract operation with its role, public account and
+receipt result. Receipts are read from `deployments/receipts/testnet` or
+`--receipts <directory>`. The status is `verified` when every operation has a
+matching receipt, `declared` when nothing contradicts the manifest but receipts
+are missing, and `failed` otherwise. `--require-receipts` turns a missing receipt
+into a failure. Exit codes match the expiry check.
+
+Schema version 1 manifests have no `admin` field and report
+`missing_admin_account`. A local manifest initialized with a separate
+`LUMENBAZAAR_TEST_TOKEN_ADMIN` or `LUMENBAZAAR_POLICY_OWNER` reports
+`signer_mismatch` when receipts are present, matching the public generator, which
+also requires `admin` to sign every initialization.
+
+## Multi-Network Namespace Isolation (#347)
+
+Deployment manifests, caches, checkpoints, and evidence paths are namespaced by `networkId = sha256(passphrase)` (`scripts/lib/network-namespace.mjs`). Tooling validates `artifact.networkId` against the target network passphrase before reading or mutating state so human-readable network names cannot override a mismatched network ID.

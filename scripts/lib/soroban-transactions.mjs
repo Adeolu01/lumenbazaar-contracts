@@ -5,6 +5,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 
 import { fetchReceipt, rpcCall, verifyTestnetNetwork, writeReceipt } from "./network-receipts.mjs";
+import { sanitizeSimulationEvidence, writeSimulationEvidence } from "./simulation-evidence.mjs";
 import {
   DEFAULT_RPC_RETRY_POLICY,
   classifyRpcError,
@@ -110,12 +111,30 @@ export async function submitSigned(signed, { redact = [], network = "testnet", r
   return receipt;
 }
 
-export async function buildSimulateAndSubmit(buildArgs, identity, { includeAuth = true } = {}) {
+export async function buildSimulateAndSubmit(
+  buildArgs,
+  identity,
+  { includeAuth = true, contract, operation, evidenceDir } = {},
+) {
   await verifyTestnetNetwork();
   const xdr = stellar(buildArgs, undefined, [identity]);
   const simulation = await simulate(xdr);
   const signed = signTransaction(assembleTransaction(xdr, simulation, { includeAuth, redact: [identity] }), identity);
-  return submitSigned(signed, { redact: [identity] });
+  const receipt = await submitSigned(signed, { redact: [identity] });
+  if (contract && operation && evidenceDir) {
+    const sanitized = sanitizeSimulationEvidence({
+      contract,
+      operation,
+      network: "testnet",
+      requestXdr: xdr,
+      simulation,
+      transactionHash: receipt?.transactionHash ?? null,
+      extraSecrets: [identity],
+    });
+    const written = writeSimulationEvidence(evidenceDir, sanitized);
+    return { ...receipt, simulationEvidence: written };
+  }
+  return receipt;
 }
 
 export function decodeXdr(type, value, redact = []) {

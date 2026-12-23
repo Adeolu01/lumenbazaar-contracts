@@ -312,3 +312,12 @@ that they prove deployment only.
 - [Soroban SDK `Address::require_auth`](https://docs.rs/soroban-sdk/latest/soroban_sdk/struct.Address.html#method.require_auth)
 - [Soroban SDK contract invoker authorization](https://docs.rs/soroban-sdk/latest/soroban_sdk/struct.Env.html#method.authorize_as_current_contract)
 - [Soroban token client](https://docs.rs/soroban-sdk/latest/soroban_sdk/token/struct.TokenClient.html)
+
+
+## Replacement Rehearsal Coverage (#348)
+
+Replacement deployment rehearsals (`scripts/local/rehearse-replacement.mjs` and `rehearse_replacement_deployment_with_open_expired_and_terminal_sessions` in `contracts/upto-session/src/test.rs`) verify that:
+
+- Unsupported in-place migration is rejected (contracts are immutable; `pause_creation` blocks new sessions on the retiring contract with `CreationPaused`).
+- Open, expired, and terminal sessions on the retiring deployment remain readable and settleable/cancellable/recoverable until `get_escrow_liability` reaches `0` (zero orphaned liability).
+- Cross-deployment session lookups fail closed with `SessionNotFound`, and `interface_version()` identifies the active executable version.

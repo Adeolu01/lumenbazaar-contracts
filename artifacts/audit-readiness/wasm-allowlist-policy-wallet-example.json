@@ -190,6 +190,10 @@
       "kind": "function"
     },
     {
+      "name": "cancel_owner_recovery",
+      "kind": "function"
+    },
+    {
       "name": "cancel_owner_rotation",
       "kind": "function"
     },
@@ -202,7 +206,23 @@
       "kind": "function"
     },
     {
+      "name": "clear_recovery_guardian",
+      "kind": "function"
+    },
+    {
+      "name": "complete_owner_recovery",
+      "kind": "function"
+    },
+    {
       "name": "create_policy",
+      "kind": "function"
+    },
+    {
+      "name": "daily_footprint",
+      "kind": "function"
+    },
+    {
+      "name": "emergency_revoke_all",
       "kind": "function"
     },
     {
@@ -230,7 +250,19 @@
       "kind": "function"
     },
     {
+      "name": "get_emergency_epoch",
+      "kind": "function"
+    },
+    {
+      "name": "get_footprint_budget",
+      "kind": "function"
+    },
+    {
       "name": "get_owner",
+      "kind": "function"
+    },
+    {
+      "name": "get_owner_recovery",
       "kind": "function"
     },
     {
@@ -258,7 +290,15 @@
       "kind": "function"
     },
     {
+      "name": "get_recovery_guardian",
+      "kind": "function"
+    },
+    {
       "name": "initialize",
+      "kind": "function"
+    },
+    {
+      "name": "initiate_owner_recovery",
       "kind": "function"
     },
     {
@@ -290,7 +330,15 @@
       "kind": "function"
     },
     {
+      "name": "set_footprint_budget",
+      "kind": "function"
+    },
+    {
       "name": "set_policy",
+      "kind": "function"
+    },
+    {
+      "name": "set_recovery_guardian",
       "kind": "function"
     },
     {
