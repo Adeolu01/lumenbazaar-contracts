@@ -218,6 +218,28 @@ Expectations (**policy decision** on the intervals; recommended defaults shown):
   alert. A liability that is higher than the backend's open sessions means unknown open escrow.
   A lower one means either an unseen finalization or the batch finding above.
 
+## TTL extension resource budgets
+
+Every TTL extension path in `upto-session` is measured at its configured bounds in
+`contracts/upto-session/src/ttl_test.rs` (`ttl_resource_usage_*`) and checked against separate
+single-path and batch-path ceilings in `artifacts/resource-usage/ttl-extension-thresholds.json`:
+
+- **Single paths:**
+  - `extend_ttl_single_above_threshold` (`DEFAULT_TTL_THRESHOLD + 1`): verifies no-op overhead and zero rent bumps.
+  - `extend_ttl_single_at_threshold` (`DEFAULT_TTL_THRESHOLD`, `MAX_COMMITMENT_INDEX_SESSIONS = 8`): measures full persistent entry and commitment-index extension at the configured index bound.
+  - `extend_instance_ttl_at_threshold` (`DEFAULT_TTL_THRESHOLD`, `MAX_SUPPORTED_ASSETS = 16`): measures admin instance TTL extension at the maximum configured asset list.
+- **Batch paths:**
+  - `extend_ttl_batch_single_recovery` (`DEFAULT_TTL_THRESHOLD`, `batch = 1`): baseline batch recovery TTL extension.
+  - `extend_ttl_batch_max_recovery` (`DEFAULT_TTL_THRESHOLD`, `MAX_RECOVERY_BATCH_SIZE = 8`): maximum supported batch recovery and TTL extension.
+
+Regenerate and verify deterministic reports locally:
+
+```bash
+node scripts/report-ttl-resource-usage.mjs
+node --test scripts/lib/ttl-resource-budgets.test.mjs
+node scripts/check-ttl-resource-budgets.mjs
+```
+
 ## Limits of this specification
 
 - The tests use the unit-test host. They do not exercise archival, restoration, rent fees, or real

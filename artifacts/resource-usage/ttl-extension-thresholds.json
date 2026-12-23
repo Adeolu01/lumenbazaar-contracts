@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "reviewedBy": "lumenbazaar-ttl-budget-baseline",
+  "reviewedAt": "2026-12-20",
+  "headroomPercent": 25,
+  "maxSupportedBatchSize": 8,
+  "configuredBounds": {
+    "defaultTtlThreshold": 100000,
+    "ttlExtensionAmount": 1000000,
+    "maxCommitmentIndexSessions": 8,
+    "maxSupportedAssets": 16,
+    "maxRecoveryBatchSize": 8
+  },
+  "methodology": "Separate single and batch TTL extension ceilings derived from deterministic pinned-toolchain native measurements plus headroom. Zero ceilings must remain zero. Update only with a reviewed measurement.",
+  "thresholds": {
+    "single": {
+      "extend_instance_ttl_at_threshold": {
+        "instructions": 1308832,
+        "mem_bytes": 332425,
+        "disk_read_entries": 0,
+        "memory_read_entries": 5,
+        "write_entries": 3,
+        "disk_read_bytes": 0,
+        "write_bytes": 11955,
+        "contract_events_size_bytes": 420,
+        "persistent_rent_ledger_bytes": 163911375000,
+        "persistent_entry_rent_bumps": 3,
+        "temporary_rent_ledger_bytes": 568079910,
+        "temporary_entry_rent_bumps": 2,
+        "estimated_fee_stroops": 1583707787
+      },
+      "extend_ttl_single_above_threshold": {
+        "instructions": 303863,
+        "mem_bytes": 42583,
+        "disk_read_entries": 0,
+        "memory_read_entries": 13,
+        "write_entries": 0,
+        "disk_read_bytes": 0,
+        "write_bytes": 0,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "temporary_rent_ledger_bytes": 0,
+        "temporary_entry_rent_bumps": 0,
+        "estimated_fee_stroops": 214
+      },
+      "extend_ttl_single_at_threshold": {
+        "instructions": 423669,
+        "mem_bytes": 78208,
+        "disk_read_entries": 0,
+        "memory_read_entries": 13,
+        "write_entries": 0,
+        "disk_read_bytes": 0,
+        "write_bytes": 0,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 2682000000,
+        "persistent_entry_rent_bumps": 12,
+        "temporary_rent_ledger_bytes": 0,
+        "temporary_entry_rent_bumps": 0,
+        "estimated_fee_stroops": 25896942
+      }
+    },
+    "batch": {
+      "extend_ttl_batch_max_recovery": {
+        "instructions": 12650029,
+        "mem_bytes": 1956654,
+        "disk_read_entries": 4,
+        "memory_read_entries": 32,
+        "write_entries": 24,
+        "disk_read_bytes": 1145,
+        "write_bytes": 11500,
+        "contract_events_size_bytes": 6280,
+        "persistent_rent_ledger_bytes": 10220565600,
+        "persistent_entry_rent_bumps": 33,
+        "temporary_rent_ledger_bytes": 0,
+        "temporary_entry_rent_bumps": 0,
+        "estimated_fee_stroops": 98812777
+      },
+      "extend_ttl_batch_single_recovery": {
+        "instructions": 1516875,
+        "mem_bytes": 245835,
+        "disk_read_entries": 4,
+        "memory_read_entries": 14,
+        "write_entries": 15,
+        "disk_read_bytes": 1145,
+        "write_bytes": 4605,
+        "contract_events_size_bytes": 785,
+        "persistent_rent_ledger_bytes": 2559065600,
+        "persistent_entry_rent_bumps": 15,
+        "temporary_rent_ledger_bytes": 0,
+        "temporary_entry_rent_bumps": 0,
+        "estimated_fee_stroops": 24796600
+      }
+    }
+  }
+}
