@@ -21,6 +21,17 @@ pub enum DataKey {
     Balance(Address),
     MintCeiling,
     TotalSupply,
+    /// Allowance granted by `owner` (first address) to `spender` (second).
+    Allowance(Address, Address),
+}
+
+/// Test-only spending allowance. `expiration_ledger` is the last ledger
+/// (inclusive) at which the allowance can be spent.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AllowanceValue {
+    pub amount: i128,
+    pub expiration_ledger: u32,
 }
 
 #[contracterror]
@@ -33,6 +44,9 @@ pub enum TokenError {
     InsufficientBalance = 4,
     BalanceOverflow = 5,
     MintCeilingExceeded = 6,
+    InsufficientAllowance = 7,
+    AllowanceExpired = 8,
+    InvalidExpiration = 9,
 }
 
 /// Default immutable total mint ceiling applied by [`TestTokenContract::initialize`].
@@ -121,6 +135,101 @@ impl TestTokenContract {
         credit(&env, &to, amount)
     }
 
+    /// Sets the allowance `spender` may move out of `from`'s balance.
+    ///
+    /// Behavior matrix (deterministic, test-only):
+    /// - `amount < 0` fails with `InvalidAmount`.
+    /// - `amount == 0` clears the allowance regardless of `expiration_ledger`.
+    /// - `amount > 0` requires `expiration_ledger >= current ledger`, otherwise
+    ///   `InvalidExpiration`.
+    /// - A later approval replaces the earlier one entirely (it does not add).
+    ///
+    /// Approving never moves balances or changes total supply.
+    pub fn approve(
+        env: Env,
+        from: Address,
+        spender: Address,
+        amount: i128,
+        expiration_ledger: u32,
+    ) -> Result<(), TokenError> {
+        if amount < 0 {
+            return Err(TokenError::InvalidAmount);
+        }
+        from.require_auth();
+
+        let key = DataKey::Allowance(from, spender);
+        if amount == 0 {
+            env.storage().persistent().remove(&key);
+            return Ok(());
+        }
+        if expiration_ledger < env.ledger().sequence() {
+            return Err(TokenError::InvalidExpiration);
+        }
+        env.storage().persistent().set(
+            &key,
+            &AllowanceValue {
+                amount,
+                expiration_ledger,
+            },
+        );
+        Ok(())
+    }
+
+    /// Spendable allowance of `spender` over `from`. Returns 0 when none was
+    /// granted, it was cleared, fully spent, or has expired.
+    pub fn allowance(env: Env, from: Address, spender: Address) -> i128 {
+        read_live_allowance(&env, &from, &spender)
+    }
+
+    /// Moves `amount` from `from` to `to` using `spender`'s allowance.
+    ///
+    /// Checks run in a fixed order and every failure leaves balances and the
+    /// allowance untouched: amount (`InvalidAmount`), spender auth, allowance
+    /// expiry (`AllowanceExpired`), allowance size (`InsufficientAllowance`),
+    /// then balance (`InsufficientBalance`). The allowance is decremented by
+    /// exactly `amount`; an exhausted allowance is removed.
+    pub fn transfer_from(
+        env: Env,
+        spender: Address,
+        from: Address,
+        to: Address,
+        amount: i128,
+    ) -> Result<(), TokenError> {
+        validate_positive_amount(amount)?;
+        spender.require_auth();
+
+        let key = DataKey::Allowance(from.clone(), spender);
+        let allowance: AllowanceValue = env
+            .storage()
+            .persistent()
+            .get(&key)
+            .ok_or(TokenError::InsufficientAllowance)?;
+        if allowance.expiration_ledger < env.ledger().sequence() {
+            return Err(TokenError::AllowanceExpired);
+        }
+        let remaining = allowance
+            .amount
+            .checked_sub(amount)
+            .filter(|remaining| *remaining >= 0)
+            .ok_or(TokenError::InsufficientAllowance)?;
+
+        debit(&env, &from, amount)?;
+        credit(&env, &to, amount)?;
+
+        if remaining == 0 {
+            env.storage().persistent().remove(&key);
+        } else {
+            env.storage().persistent().set(
+                &key,
+                &AllowanceValue {
+                    amount: remaining,
+                    expiration_ledger: allowance.expiration_ledger,
+                },
+            );
+        }
+        Ok(())
+    }
+
     pub fn balance(env: Env, id: Address) -> i128 {
         read_balance(&env, &id)
     }
@@ -161,6 +270,17 @@ fn read_total_supply(env: &Env) -> i128 {
         .instance()
         .get(&DataKey::TotalSupply)
         .unwrap_or(0)
+}
+
+fn read_live_allowance(env: &Env, from: &Address, spender: &Address) -> i128 {
+    match env
+        .storage()
+        .persistent()
+        .get::<_, AllowanceValue>(&DataKey::Allowance(from.clone(), spender.clone()))
+    {
+        Some(value) if value.expiration_ledger >= env.ledger().sequence() => value.amount,
+        _ => 0,
+    }
 }
 
 fn read_balance(env: &Env, account: &Address) -> i128 {
