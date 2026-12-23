@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertErrorMapMatchesFixture } from "./lib/contract-error-map.mjs";
+import { assertSessionIndexTerminalEvidenceFixturesMatchSpec } from "./lib/binding-session-fixtures.mjs";
 import { generateBindingApiReference, loadBindingApiInputs } from "./lib/binding-api-reference.mjs";
 import { readWorkspaceLicense, stampBindingSources } from "./lib/binding-license.mjs";
 import { applyBindingPackageManifest } from "./lib/binding-export-matrix.mjs";
@@ -38,6 +39,11 @@ if (verifyOnly) {
 assertErrorMapMatchesFixture(
   errorTemplate,
   join(repoRoot, "artifacts", "interface", "upto-session-v3.json"),
+);
+assertSessionIndexTerminalEvidenceFixturesMatchSpec(
+  join(repoRoot, "artifacts", "interface", "session-index-terminal-evidence-fixtures.json"),
+  join(repoRoot, "artifacts", "spec", "upto-session.json"),
+  join(repoRoot, "artifacts", "spec", "policy-wallet-example.json"),
 );
 
 if (!skipBuild && !metadataOnly) {

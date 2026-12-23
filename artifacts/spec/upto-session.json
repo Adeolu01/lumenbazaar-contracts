@@ -4993,6 +4993,47 @@
         {
           "void_v0": {
             "doc": "",
+            "name": "NoProposal"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Active",
+            "type": [
+              {
+                "udt": {
+                  "name": "AdminRotation"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Expired",
+            "type": [
+              {
+                "udt": {
+                  "name": "AdminRotation"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "doc": "",
+      "lib": "",
+      "name": "AdminRotationStatus"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
             "name": "Active"
           }
         },

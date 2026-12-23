@@ -226,6 +226,12 @@ fn session_indexes_and_counters_ttl_lifecycle_at_threshold_boundaries() {
         storage::increment_buyer_total_sessions(&env, &buyer).unwrap();
         storage::increment_seller_open_sessions(&env, &seller).unwrap();
         storage::write_session(&env, &sess).unwrap();
+        storage::increment_buyer_open_sessions(&env, &buyer).unwrap();
+        storage::increment_buyer_total_sessions(&env, &buyer).unwrap();
+        storage::increment_seller_open_sessions(&env, &seller).unwrap();
+        storage::increase_liability(&env, &asset, 100).unwrap();
+        storage::increase_seller_exposure(&env, &seller, &asset, 100).unwrap();
+        storage::write_buyer_exposure(&env, &buyer, &asset, 100);
         storage::index_session_commitment(
             &env,
             &CommitmentKind::Resource,
@@ -233,6 +239,7 @@ fn session_indexes_and_counters_ttl_lifecycle_at_threshold_boundaries() {
             &session_id,
         )
         .unwrap();
+        storage::extend_session_and_liability_ttl(&env, &sess);
 
         let resource_key = storage::DataKey::CommitmentIndex(ids::commitment_index_key(
             &env,

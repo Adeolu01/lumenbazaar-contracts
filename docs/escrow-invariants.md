@@ -117,6 +117,38 @@ When a cap or exposure change and a `create_session` call execute in the same le
 - **`create_session` before cap/ceiling reduction**: creation is evaluated against the pre-reduction cap/ceiling, emits `SessionCreated` first, and establishes an open session at that authorized cap; the subsequent reduction updates stored policy for future creations, emits `AssetSessionCapUpdated` / `BuyerExposureCeilingUpdated` after `SessionCreated`, and leaves existing open sessions able to settle/cancel/recover cleanly.
 - **Buyer `reduce_session_cap` vs `create_session`**: reducing an open session's cap atomically refunds the delta to the buyer, decrements asset liability, seller exposure, and `BuyerExposure(buyer, asset)`, and emits `SessionCapReduced`. When ordered before `create_session`, freed exposure capacity is immediately available to the new session; when ordered after, a creation exceeding prior headroom fails closed before moving funds, and accepted creations followed by `reduce_session_cap` emit `SessionCreated` then `SessionCapReduced` while keeping final exposure bounded and exact.
 
+## Ledger Sequence Expiry vs. Wall-Clock Estimates
+
+On-chain expiry in `upto-session` is enforced exclusively by Soroban ledger
+sequence: a session is open for pre-expiry transitions (`settle`, `cancel`,
+`reject`, `reduce_session_cap`, `extend_session_expiry`) strictly while
+`current_ledger < expires_at_ledger`, and becomes permissionlessly recoverable
+via `recover_expired` at and after `current_ledger >= expires_at_ledger`.
+Neither the ledger close timestamp nor any client wall clock can override this
+comparison.
+
+Because off-chain clients and UX surfaces often reason in wall-clock time, the
+TypeScript bindings (`ledgerExpiryEstimate.ts`) provide deterministic
+conversion helpers over the supported ledger close-time range (**3s fast**,
+**5s nominal**, **7s slow** per ledger) and bounded signed client clock skew
+(`[-300s, +300s]`):
+
+- **Latest safe pre-expiry submission window** uses the fastest supported close
+  time (3s/ledger), reserves `safetyMarginLedgers + 1` ledgers, and subtracts
+  the client clock skew magnitude so pre-expiry actions land at
+  `sequence <= expires_at_ledger - 1`.
+- **Earliest safe recovery submission window** uses the slowest supported close
+  time (7s/ledger), adds `safetyMarginLedgers` ledgers, and adds the client
+  clock skew magnitude so recovery calls land at `sequence >= expires_at_ledger`.
+- **Ambiguous boundary zone**: timestamps between the two bounds must be
+  resolved by querying the live ledger sequence rather than assuming expiry or
+  liveness.
+
+**Invariant:** Wall-clock timestamps and submission windows returned by client
+bindings are explicitly labeled as **estimates only** (`isEstimateOnly: true`,
+`authoritativeSource: "on_chain_ledger_sequence"`) and **never replace
+on-chain ledger sequence checks**.
+
 ## Bounded State Model
 
 `formal/escrow-model` exhaustively explores the reachable states of one
@@ -156,7 +188,7 @@ model action to implementation and test evidence that must remain green.
 | `Settle` | `settle`, seller authorization, amount and expiry validation, liability decrease | `settle_rejects_wrong_seller_auth`, `settle_accepts_exact_cap_without_refund`, `settlement_isolates_concurrent_sessions_sharing_an_asset`, `seller_settlement_before_rejection_prevents_refund_and_asserts_auth_evidence`, `counterexample_seller_rejection_and_settlement_ordering_is_mutually_exclusive` |
 | `Cancel` | `cancel`, buyer authorization, pre-expiry gate, full refund | `cancel_requires_buyer_auth`, `cancel_allows_buyer_cancellation_before_settlement`, `cancel_rejects_already_cancelled_session`, `distinct_valid_signers_buyer_cancel_and_seller_terminal_actions_both_orderings`, `counterexample_buyer_cancel_and_seller_terminal_actions_are_mutually_exclusive` |
 | `Reject` | `reject`, seller authorization, pre-expiry gate, full buyer refund | `reject_allows_seller_rejection_and_refunds_buyer_only`, `reject_requires_seller_auth`, `reject_rejects_terminal_and_expired_states`, `rejected_sessions_never_settle_cancel_extend_or_recover`, `seller_rejection_before_settlement_prevents_payout_and_asserts_auth_evidence`, `seller_settlement_before_rejection_prevents_refund_and_asserts_auth_evidence`, `wrong_signer_cannot_trigger_reject_or_settle_before_valid_terminal_action`, `counterexample_seller_rejection_and_settlement_ordering_is_mutually_exclusive` |
-| `AdvanceToExpiry` | ledger sequence compared with `expires_at_ledger` | `expiry_boundary_selects_exactly_one_terminal_path` |
+| `AdvanceToExpiry` | ledger sequence compared with `expires_at_ledger` | `expiry_boundary_selects_exactly_one_terminal_path`, `ledger_close_time_skew_positive_and_negative_never_override_ledger_sequence_expiry`, `ledger_close_time_range_earliest_and_latest_safe_submission_windows_match_contract_enforcement`, `ledger_close_time_skew_near_u32_max_expiry_boundary_matches_all_queries_and_transitions` |
 | `ExtendExpiry` | `extend_session_expiry`, buyer and seller authorization, pre-expiry and maximum-duration gates | `extend_session_expiry_succeeds_and_emits_event`, `production_expiry_extension_requires_both_buyer_and_seller_authorization_trees` |
 | `Recover` | `recover_expired`, fixed stored buyer recipient, full refund | `expiry_recovery_is_permissionless_fixed_recipient_and_single_use`, `expiry_recovery_rejects_missing_settled_and_cancelled_sessions` |
 | `DeprecateAsset` | `deprecate_asset`, admin authorization, active-asset status gate | `asset_deprecation_requires_admin_and_blocks_new_sessions` |

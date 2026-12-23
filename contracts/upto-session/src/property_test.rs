@@ -1,7 +1,6 @@
 extern crate std;
 
 use crate::*;
-use std::vec;
 use proptest::{
     collection,
     prelude::*,
