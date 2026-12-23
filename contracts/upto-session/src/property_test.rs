@@ -703,6 +703,7 @@ fn run_arbitrary_lifecycle_sequence(ops: &[PropLifecycleOp]) {
                     _ => initial_cap + 1,
                 };
                 let expires_at = current_ledger + duration_ledgers;
+                let idempotency_key = super::unique_idempotency_key(&env);
 
                 let idempotency_key = super::unique_idempotency_key(&env);
                 let res = client
