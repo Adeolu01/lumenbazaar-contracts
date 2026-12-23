@@ -561,12 +561,18 @@ export function loadBindingApiInputs(repoRoot) {
     "utf8",
   ).replace(/\r\n/g, "\n");
 
+  const rpcHelpersReadme = readFileSync(
+    join(repoRoot, "scripts", "templates", "README.rpcHelpers.md"),
+    "utf8",
+  ).replace(/\r\n/g, "\n");
+
   return {
     spec,
     specSha256,
     v3Fixture,
     v2Fixture,
     evidenceReadme,
+    rpcHelpersReadme,
   };
 }
 
@@ -576,6 +582,7 @@ export function generateBindingApiReference({
   v3Fixture,
   v2Fixture,
   evidenceReadme,
+  rpcHelpersReadme,
 }) {
   if (!Array.isArray(spec) || spec.length === 0) {
     throw new Error("Canonical spec must be a non-empty array.");
@@ -821,6 +828,10 @@ export function generateBindingApiReference({
   lines.push(...bindingEntryPointDocs());
   lines.push(evidenceReadme.trimEnd());
   lines.push("");
+  if (rpcHelpersReadme) {
+    lines.push(rpcHelpersReadme.trimEnd());
+    lines.push("");
+  }
 
   return lines.join("\n");
 }

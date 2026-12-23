@@ -235,6 +235,7 @@ jobs:
           node scripts/smoke-upto-session-bindings.mjs
           node --test scripts/test-contract-errors.mjs
           node --test scripts/test-transaction-evidence.mjs
+          node --test scripts/test-binding-rpc-helpers.mjs
           node scripts/check-binding-license.mjs
           node --test scripts/test-binding-helpers.mjs
           node --test scripts/test-binding-export-matrix.mjs scripts/test-binding-tree-shaking.mjs

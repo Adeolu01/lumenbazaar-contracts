@@ -13,6 +13,35 @@ It implements only the helper surface needed for local tests:
 - balance inspection
 - static token metadata
 
+## Transfer event
+
+Each successful `transfer`, including a transfer to the sender, publishes one
+[SEP-41](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0041.md)
+event, so tests can decode LBT movements the same way they decode Stellar Asset
+Contract movements:
+
+| Part | Value |
+| --- | --- |
+| Topic 0 | `Symbol("transfer")` |
+| Topic 1 | `from` address |
+| Topic 2 | `to` address |
+| Data | `amount` as `i128` |
+
+A rejected transfer (non-positive amount, insufficient balance or missing
+authorization) publishes nothing. `mint` publishes no event, so transfer events
+alone do not reconstruct balances or supply. Muxed destinations are not
+supported. This is test-utility compatibility only, not a claim that LBT is a
+complete SEP-41 token.
+
+## Supply conservation
+
+`total_supply` equals the sum of all balances and the sum of successful mints,
+never exceeds `mint_ceiling`, and is unchanged by transfers and by rejected
+calls. `src/test.rs` checks this after every step of seeded sequences of valid
+and boundary `mint` and `transfer` calls, so failures replay from the seed and
+step in the assertion message. These properties describe the utility token only
+and are not assumptions about production assets.
+
 ## Fixed decimals
 
 The token always reports 7 decimals. `set_decimals` rejects every value,

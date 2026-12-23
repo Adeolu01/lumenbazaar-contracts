@@ -64,6 +64,19 @@ pub struct AuthorizationRestored {
 /// testnet minting and is not an economic guarantee.
 pub const DEFAULT_MINT_CEILING: i128 = i128::MAX;
 
+// SEP-41 transfer event: topics `("transfer", from, to)`, data `amount` as a
+// bare `i128`. Published once for each successful [`TestTokenContract::transfer`]
+// and never for a rejected one. Utility-only: it describes synthetic balances.
+#[contractevent(topics = ["transfer"], data_format = "single-value")]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Transfer {
+    #[topic]
+    pub from: Address,
+    #[topic]
+    pub to: Address,
+    pub amount: i128,
+}
+
 /// Fixed precision of the local test token. It cannot be changed.
 pub const TEST_TOKEN_DECIMALS: u32 = 7;
 
@@ -145,7 +158,10 @@ impl TestTokenContract {
         require_authorized(&env, &from)?;
         require_authorized(&env, &to)?;
         debit(&env, &from, amount)?;
-        credit(&env, &to, amount)
+        credit(&env, &to, amount)?;
+        Transfer { from, to, amount }.publish(&env);
+
+        Ok(())
     }
 
     /// Admin-only, test-only helper: revokes `account`'s authorization so it can

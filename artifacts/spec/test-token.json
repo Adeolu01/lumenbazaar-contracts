@@ -38,6 +38,37 @@
     }
   },
   {
+    "event_v0": {
+      "data_format": "single_value",
+      "doc": "",
+      "lib": "",
+      "name": "Transfer",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "prefix_topics": [
+        "transfer"
+      ]
+    }
+  },
+  {
     "function_v0": {
       "doc": "",
       "inputs": [

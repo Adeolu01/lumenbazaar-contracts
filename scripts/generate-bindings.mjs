@@ -114,6 +114,10 @@ copyFileSync(
   join(outputDir, "src", "exportMatrix.ts"),
 );
 
+for (const helper of ["rpcPagination.ts", "retryAfter.ts"]) {
+  copyFileSync(join(repoRoot, "scripts", "templates", helper), join(outputDir, "src", helper));
+}
+
 const bindingPath = join(outputDir, "src", "index.ts");
 const binding = readFileSync(bindingPath, "utf8");
 const contractSpecPattern = /new ContractSpec\(\[\s*([\s\S]*?)\s*\]\)/;
@@ -171,6 +175,8 @@ if (!canonicalBinding.includes(exportMatrixExport)) {
   canonicalBinding = `${canonicalBinding.trimEnd()}\n${exportMatrixExport}\n`;
 }
 for (const helperExport of [
+  'export * from "./rpcPagination.js";',
+  'export * from "./retryAfter.js";',
   'export * from "./versionNegotiation.js";',
   'export * from "./addressCanonicalization.js";',
   'export * from "./integerBounds.js";',

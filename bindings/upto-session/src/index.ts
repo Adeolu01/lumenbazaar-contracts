@@ -779,6 +779,8 @@ export * from "./sessionId.js";
 export * from "./transactionEvidence.js";
 export * from "./simulation.js";
 export * from "./clientValidation.js";
+export * from "./rpcPagination.js";
+export * from "./retryAfter.js";
 export * from "./contractEvents.js";
 export * from "./sessionStatus.js";
 export * from "./sourceLicense.js";

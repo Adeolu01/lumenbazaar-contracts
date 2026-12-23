@@ -3,7 +3,7 @@ extern crate std;
 use super::*;
 use soroban_sdk::{
     testutils::{Address as _, Events as _},
-    Address, Env,
+    Address, Env, Event as _, IntoVal, Symbol, Val, Vec,
 };
 
 mod conformance_harness {
@@ -335,6 +335,207 @@ fn zero_and_boundary_token_amounts_regression() {
         String::from_str(&env, "LumenBazaar Test Token")
     );
     assert!(client.utility_only());
+}
+
+fn setup(env: &Env, ceiling: i128) -> (Address, TestTokenContractClient<'_>) {
+    env.mock_all_auths();
+    let contract_id = env.register(TestTokenContract, ());
+    let client = TestTokenContractClient::new(env, &contract_id);
+    client.initialize_with_ceiling(&Address::generate(env), &ceiling);
+    (contract_id, client)
+}
+
+/// Asserts that the last invocation published exactly one transfer event.
+fn assert_transfer_event(
+    env: &Env,
+    contract_id: &Address,
+    from: &Address,
+    to: &Address,
+    amount: i128,
+) {
+    let expected = Transfer {
+        from: from.clone(),
+        to: to.clone(),
+        amount,
+    };
+    assert_eq!(
+        env.events().all(),
+        std::vec![expected.to_xdr(env, contract_id)]
+    );
+}
+
+fn assert_no_events(env: &Env) {
+    assert_eq!(env.events().all(), std::vec![]);
+}
+
+#[test]
+fn transfer_event_uses_sep41_topics_and_data() {
+    let env = Env::default();
+    let (contract_id, client) = setup(&env, 100);
+    let from = Address::generate(&env);
+    let to = Address::generate(&env);
+    client.mint(&from, &100);
+
+    client.transfer(&from, &to, &40);
+
+    // Spelled out rather than built from `Transfer`, so that a change to the
+    // wire shape cannot pass unnoticed.
+    let topics: Vec<Val> = (Symbol::new(&env, "transfer"), from, to).into_val(&env);
+    let data: Val = 40_i128.into_val(&env);
+    assert_eq!(
+        env.events().all(),
+        soroban_sdk::vec![&env, (contract_id, topics, data)]
+    );
+}
+
+#[test]
+fn repeated_and_self_transfers_each_publish_one_event() {
+    let env = Env::default();
+    let (contract_id, client) = setup(&env, i128::MAX);
+    let from = Address::generate(&env);
+    let to = Address::generate(&env);
+    client.mint(&from, &i128::MAX);
+
+    for amount in [1, 1, i128::MAX - 2] {
+        client.transfer(&from, &to, &amount);
+        assert_transfer_event(&env, &contract_id, &from, &to, amount);
+    }
+    assert_eq!(client.balance(&from), 0);
+    assert_eq!(client.balance(&to), i128::MAX);
+
+    client.transfer(&to, &to, &i128::MAX);
+    assert_transfer_event(&env, &contract_id, &to, &to, i128::MAX);
+    assert_eq!(client.balance(&to), i128::MAX);
+    assert_eq!(client.total_supply(), i128::MAX);
+}
+
+#[test]
+fn rejected_transfers_publish_no_event_and_move_nothing() {
+    let env = Env::default();
+    let (_, client) = setup(&env, 100);
+    let from = Address::generate(&env);
+    let to = Address::generate(&env);
+    client.mint(&from, &100);
+
+    for (amount, error) in [
+        (0, TokenError::InvalidAmount),
+        (-1, TokenError::InvalidAmount),
+        (i128::MIN, TokenError::InvalidAmount),
+        (101, TokenError::InsufficientBalance),
+        (i128::MAX, TokenError::InsufficientBalance),
+    ] {
+        assert_eq!(client.try_transfer(&from, &to, &amount), Err(Ok(error)));
+        assert_no_events(&env);
+    }
+
+    env.set_auths(&[]);
+    assert!(client.try_transfer(&from, &to, &1).is_err());
+    assert_no_events(&env);
+
+    assert_eq!(client.balance(&from), 100);
+    assert_eq!(client.balance(&to), 0);
+    assert_eq!(client.total_supply(), 100);
+}
+
+/// SplitMix64: a small seeded generator, so every run replays the same cases.
+fn next_random(state: &mut u64) -> u64 {
+    *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+/// Picks an amount that lands on or next to the limits the contract enforces.
+fn boundary_amount(state: &mut u64, limit: i128) -> i128 {
+    match next_random(state) % 8 {
+        0 => 0,
+        1 => -1,
+        2 => i128::MIN,
+        3 => i128::MAX,
+        4 => limit,
+        5 => limit.saturating_add(1),
+        6 => limit / 2,
+        _ => i128::from(next_random(state) % 1_000) + 1,
+    }
+}
+
+/// Runs a seeded sequence of valid and invalid mints and transfers against a
+/// reference model. After every call, total supply must equal both the sum of
+/// all balances and the sum of successful mints.
+fn check_supply_conservation(seed: u64, ceiling: i128) {
+    const HOLDERS: usize = 4;
+    const STEPS: usize = 48;
+
+    let env = Env::default();
+    let (contract_id, client) = setup(&env, ceiling);
+    let holders: [Address; HOLDERS] = core::array::from_fn(|_| Address::generate(&env));
+    let mut balances = [0_i128; HOLDERS];
+    let mut supply = 0_i128;
+    let mut state = seed;
+
+    for step in 0..STEPS {
+        let from = (next_random(&mut state) % HOLDERS as u64) as usize;
+        let to = (next_random(&mut state) % HOLDERS as u64) as usize;
+
+        if next_random(&mut state).is_multiple_of(3) {
+            let amount = boundary_amount(&mut state, ceiling - supply);
+            let expected = if amount <= 0 {
+                Err(Ok(TokenError::InvalidAmount))
+            } else if amount > ceiling - supply {
+                Err(Ok(TokenError::MintCeilingExceeded))
+            } else {
+                supply += amount;
+                balances[to] += amount;
+                Ok(Ok(()))
+            };
+            assert_eq!(
+                client.try_mint(&holders[to], &amount),
+                expected,
+                "seed {seed} step {step}: mint {amount}"
+            );
+            assert_no_events(&env);
+        } else {
+            let amount = boundary_amount(&mut state, balances[from]);
+            let expected = if amount <= 0 {
+                Err(Ok(TokenError::InvalidAmount))
+            } else if amount > balances[from] {
+                Err(Ok(TokenError::InsufficientBalance))
+            } else {
+                balances[from] -= amount;
+                balances[to] += amount;
+                Ok(Ok(()))
+            };
+            assert_eq!(
+                client.try_transfer(&holders[from], &holders[to], &amount),
+                expected,
+                "seed {seed} step {step}: transfer {amount}"
+            );
+            if expected.is_ok() {
+                assert_transfer_event(&env, &contract_id, &holders[from], &holders[to], amount);
+            } else {
+                assert_no_events(&env);
+            }
+        }
+
+        let mut held = 0_i128;
+        for (holder, balance) in holders.iter().zip(balances) {
+            assert_eq!(client.balance(holder), balance, "seed {seed} step {step}");
+            held += balance;
+        }
+        assert_eq!(held, supply, "seed {seed} step {step}");
+        assert_eq!(client.total_supply(), supply, "seed {seed} step {step}");
+        assert!(supply <= ceiling, "seed {seed} step {step}");
+    }
+}
+
+#[test]
+fn supply_is_conserved_across_seeded_operation_sequences() {
+    for seed in 0..8 {
+        for ceiling in [1, 1_000, i128::MAX] {
+            check_supply_conservation(seed, ceiling);
+        }
+    }
 }
 
 #[test]
