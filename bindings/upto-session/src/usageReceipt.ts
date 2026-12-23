@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
 import { hash } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 

@@ -31,6 +31,237 @@
     }
   },
   {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when the owner invalidates every agent policy in one operation.",
+      "lib": "",
+      "name": "EmergencyRevokeAll",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "epoch",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "revoked_at_ledger",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "emergency_revoke_all"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "FootprintBudgetUpdated",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "max_entries",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "footprint_budget_updated"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "OwnerRecovered",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "old_owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "new_owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "emergency_epoch",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "owner_recovered"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "OwnerRecoveryCancelled",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "new_owner",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "owner_recovery_cancelled"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "OwnerRecoveryInitiated",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "guardian",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "new_owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "executable_at_ledger",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "expires_at_ledger",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "owner_recovery_initiated"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "PolicyDecisionCommitted",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "seller",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "decision_digest",
+          "type": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "ledger_day",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "policy_decision_committed"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when the owner configures or clears the recovery guardian.",
+      "lib": "",
+      "name": "RecoveryGuardianUpdated",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "guardian",
+          "type": {
+            "option": {
+              "value_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "delay_ledgers",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "recovery_guardian_updated"
+      ]
+    }
+  },
+  {
     "function_v0": {
       "doc": "",
       "inputs": [],
@@ -100,6 +331,68 @@
   },
   {
     "function_v0": {
+      "doc": "Authorizes a payment while binding a caller-provided nonce to prevent replay attacks\\nor duplicate consumption.\\n\\n- If the nonce was not previously seen for this agent, validates and consumes policy allowances,\\nrecording the authorization under the nonce. Returns `PaymentAuthorizationOutcome { replayed: false, ... }`.\\n- If the exact same request is resubmitted with the same nonce, returns `PaymentAuthorizationOutcome { replayed: true, ... }`\\ndeterministically without re-deducting spend or authorization counts.\\n- If the nonce is reused for a distinct request (different seller, asset, amount, or resource hash),\\nfails with `PolicyWalletError::ReplayConflict`.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "seller",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "asset",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "resource_hash",
+          "type": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "nonce",
+          "type": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "name": "authorize_payment_with_nonce",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": {
+              "udt": {
+                "name": "PaymentAuthorizationOutcome"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [
         {
@@ -111,6 +404,25 @@
       "name": "authorized_count_today",
       "outputs": [
         "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner-only: cancels a pending (or stale) recovery request.",
+      "inputs": [],
+      "name": "cancel_owner_recovery",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "void"
+          }
+        }
       ]
     }
   },
@@ -184,6 +496,44 @@
   },
   {
     "function_v0": {
+      "doc": "Owner-only: removes the recovery guardian. Fails while a recovery is pending.",
+      "inputs": [],
+      "name": "clear_recovery_guardian",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "New-owner-only: completes a recovery once its delay has elapsed and before\\nit expires. Ownership moves to the new owner, any pending owner rotation\\nand the recovery guardian are cleared, and every existing agent policy is\\ninvalidated through the emergency epoch because the previous owner key is\\npresumed lost or compromised.",
+      "inputs": [],
+      "name": "complete_owner_recovery",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [
         {
@@ -213,11 +563,173 @@
   },
   {
     "function_v0": {
+      "doc": "Distinct daily counter entries the agent has created on the current ledger day.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        }
+      ],
+      "name": "daily_footprint",
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner-only: invalidates every agent policy in constant time by advancing\\nthe emergency epoch. Policies granted before the call fail closed with\\n`EmergencyRevoked` (including nonce replays) until the owner grants them\\nagain with `set_policy`, which then starts from revision 0 like a grant\\nafter `revoke_policy`. Daily counters are left untouched, and repeated\\ncalls keep advancing the epoch.",
+      "inputs": [],
+      "name": "emergency_revoke_all",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "u32"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [],
       "name": "example_only",
       "outputs": [
         "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns a paginated view of policy IDs assigned to a specific agent.\\nResults are deterministically ordered and bounded by MAX_POLICY_PAGE_SIZE.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "cursor",
+          "type": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "limit",
+          "type": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        }
+      ],
+      "name": "get_agent_policies",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": {
+              "udt": {
+                "name": "PolicyPage"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns a paginated view of configured allowed sellers for an agent's policy.\\nResults are deterministically ordered matching the configured allowlist\\nand page size is bounded by MAX_POLICY_PAGE_SIZE. Oversized pages and invalid\\ncursors (cursor > total_count) are rejected.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "cursor",
+          "type": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "limit",
+          "type": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        }
+      ],
+      "name": "get_allowed_sellers",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": {
+              "udt": {
+                "name": "SellerAllowlistPage"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Queries the recorded replay outcome for a given agent and authorization nonce.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "nonce",
+          "type": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "name": "get_authorization_nonce",
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "AuthorizationRecord"
+              }
+            }
+          }
+        }
       ]
     }
   },
@@ -246,6 +758,26 @@
   },
   {
     "function_v0": {
+      "doc": "Number of emergency revoke-all operations performed so far.",
+      "inputs": [],
+      "name": "get_emergency_epoch",
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [],
+      "name": "get_footprint_budget",
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [],
       "name": "get_owner",
@@ -258,6 +790,24 @@
               }
             },
             "ok_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The recovery request, if one is stored and still inside its execution window.",
+      "inputs": [],
+      "name": "get_owner_recovery",
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "OwnerRecoveryRequest"
+              }
+            }
           }
         }
       ]
@@ -312,6 +862,35 @@
   },
   {
     "function_v0": {
+      "doc": "Queries the versioned, domain-separated cryptographic digest of an agent's active policy configuration.\\nThe digest binds policy owner, limits, validity windows, allowlists, and contract identity.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        }
+      ],
+      "name": "get_policy_configuration_digest",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": {
+              "bytes_n": {
+                "n": 32
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [
         {
@@ -357,6 +936,53 @@
   },
   {
     "function_v0": {
+      "doc": "Read-only status query reporting whether an agent's policy is Pending, Active,\\nExpired, or Revoked at the current ledger sequence, alongside the policy's\\nactive window and the next ledger boundary. Revocation takes precedence.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        }
+      ],
+      "name": "get_policy_status",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": {
+              "udt": {
+                "name": "PolicyActiveWindowStatus"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [],
+      "name": "get_recovery_guardian",
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "RecoveryConfig"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [
         {
@@ -380,6 +1006,79 @@
               }
             },
             "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Guardian-only: starts a recovery that hands ownership to `new_owner` after\\nthe configured delay. The request stays executable for\\n`RECOVERY_EXECUTION_WINDOW_LEDGERS`; an expired request can be replaced.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type": "address"
+        }
+      ],
+      "name": "initiate_owner_recovery",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": {
+              "udt": {
+                "name": "OwnerRecoveryRequest"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Read-only decision explaining whether a proposed payment would satisfy\\nthe current wallet policy without mutating daily counters or extending TTL.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "seller",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "asset",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "resource_hash",
+          "type": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "name": "preview_payment",
+      "outputs": [
+        {
+          "udt": {
+            "name": "PolicyPreviewResult"
           }
         }
       ]
@@ -461,6 +1160,31 @@
   },
   {
     "function_v0": {
+      "doc": "Owner-only: sets the maximum number of distinct daily counter entries one\\nagent may create per ledger day (`MIN_FOOTPRINT_BUDGET..=MAX_FOOTPRINT_BUDGET`).",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "max_entries",
+          "type": "u32"
+        }
+      ],
+      "name": "set_footprint_budget",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [
         {
@@ -479,6 +1203,36 @@
         }
       ],
       "name": "set_policy",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "PolicyWalletError"
+              }
+            },
+            "ok_type": "void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner-only: configures the guardian that may start a delayed owner\\nrecovery. The guardian must differ from the owner and the delay must be\\nwithin `MIN_RECOVERY_DELAY_LEDGERS..=MAX_RECOVERY_DELAY_LEDGERS`. It\\ncannot be changed while a recovery is pending.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "guardian",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "delay_ledgers",
+          "type": "u32"
+        }
+      ],
+      "name": "set_recovery_guardian",
       "outputs": [
         {
           "result": {
@@ -683,11 +1437,167 @@
           "doc": "",
           "name": "RevisionOverflow",
           "value": 21
+        },
+        {
+          "doc": "",
+          "name": "ReplayConflict",
+          "value": 22
+        },
+        {
+          "doc": "",
+          "name": "InvalidPageLimit",
+          "value": 23
+        },
+        {
+          "doc": "",
+          "name": "PolicyIndexFull",
+          "value": 24
+        },
+        {
+          "doc": "",
+          "name": "InvalidCursor",
+          "value": 25
+        },
+        {
+          "doc": "",
+          "name": "InvalidRecoveryGuardian",
+          "value": 26
+        },
+        {
+          "doc": "",
+          "name": "InvalidRecoveryDelay",
+          "value": 27
+        },
+        {
+          "doc": "",
+          "name": "RecoveryGuardianNotSet",
+          "value": 28
+        },
+        {
+          "doc": "",
+          "name": "RecoveryPending",
+          "value": 29
+        },
+        {
+          "doc": "",
+          "name": "RecoveryNotFound",
+          "value": 30
+        },
+        {
+          "doc": "",
+          "name": "RecoveryNotReady",
+          "value": 31
+        },
+        {
+          "doc": "",
+          "name": "RecoveryExpired",
+          "value": 32
+        },
+        {
+          "doc": "",
+          "name": "EmergencyRevoked",
+          "value": 33
+        },
+        {
+          "doc": "",
+          "name": "InvalidFootprintBudget",
+          "value": 34
+        },
+        {
+          "doc": "",
+          "name": "FootprintBudgetExceeded",
+          "value": 35
         }
       ],
       "doc": "",
       "lib": "",
       "name": "PolicyWalletError"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "max_amount_per_day",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "max_amount_per_payment",
+          "type": "i128"
+        }
+      ],
+      "lib": "",
+      "name": "AssetSpendingLimit"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "authorized_at_ledger",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "request_hash",
+          "type": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "lib": "",
+      "name": "AuthorizationRecord"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "executable_at_ledger",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "expires_at_ledger",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "guardian",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "initiated_at_ledger",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type": "address"
+        }
+      ],
+      "lib": "",
+      "name": "OwnerRecoveryRequest"
     }
   },
   {
@@ -707,6 +1617,145 @@
       ],
       "lib": "",
       "name": "OwnerRotation"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "authorized_at_ledger",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "replayed",
+          "type": "bool"
+        }
+      ],
+      "lib": "",
+      "name": "PaymentAuthorizationOutcome"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "current_ledger",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "next_boundary_ledger",
+          "type": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "status",
+          "type": {
+            "udt": {
+              "name": "PolicyStatus"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "valid_from_ledger",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "valid_until_ledger",
+          "type": "u32"
+        }
+      ],
+      "lib": "",
+      "name": "PolicyActiveWindowStatus"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "next_cursor",
+          "type": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "policy_ids",
+          "type": {
+            "vec": {
+              "element_type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "total_count",
+          "type": "u32"
+        }
+      ],
+      "lib": "",
+      "name": "PolicyPage"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "allowed",
+          "type": "bool"
+        },
+        {
+          "doc": "",
+          "name": "denial_reason",
+          "type": {
+            "udt": {
+              "name": "PolicyDenialReason"
+            }
+          }
+        }
+      ],
+      "lib": "",
+      "name": "PolicyPreviewResult"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "delay_ledgers",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "guardian",
+          "type": "address"
+        }
+      ],
+      "lib": "",
+      "name": "RecoveryConfig"
     }
   },
   {
@@ -735,6 +1784,38 @@
       ],
       "lib": "",
       "name": "ResourceSpendingLimit"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "next_cursor",
+          "type": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "sellers",
+          "type": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "total_count",
+          "type": "u32"
+        }
+      ],
+      "lib": "",
+      "name": "SellerAllowlistPage"
     }
   },
   {
@@ -902,6 +1983,132 @@
       ],
       "lib": "",
       "name": "WalletConfig"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "None"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "PolicyNotFound"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "PolicyRevoked"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "PolicyNotActive"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "PolicyExpired"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "InvalidAmount"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "AmountExceedsPaymentCap"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "SellerNotAllowed"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "AssetNotAllowed"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "ResourceHashNotAllowed"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "AuthorizationLimitExceeded"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "AmountExceedsDailyCap"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "EmergencyRevoked"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "FootprintBudgetExceeded"
+          }
+        }
+      ],
+      "doc": "",
+      "lib": "",
+      "name": "PolicyDenialReason"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Pending"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Active"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Expired"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Revoked"
+          }
+        }
+      ],
+      "doc": "",
+      "lib": "",
+      "name": "PolicyStatus"
     }
   }
 ]

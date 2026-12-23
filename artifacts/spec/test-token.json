@@ -1,5 +1,74 @@
 [
   {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted once when a revoked account's test authorization is restored.",
+      "lib": "",
+      "name": "AuthorizationRestored",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "authorization_restored"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted once when an account's test authorization is revoked.",
+      "lib": "",
+      "name": "AuthorizationRevoked",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "authorization_revoked"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "single_value",
+      "doc": "",
+      "lib": "",
+      "name": "Transfer",
+      "params": [
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "topic_list",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "prefix_topics": [
+        "transfer"
+      ]
+    }
+  },
+  {
     "function_v0": {
       "doc": "",
       "inputs": [
@@ -82,6 +151,22 @@
   },
   {
     "function_v0": {
+      "doc": "Whether `account` is currently authorized (accounts default to authorized).",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "name": "is_authorized",
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
       "doc": "",
       "inputs": [
         {
@@ -128,6 +213,70 @@
       "outputs": [
         "string"
       ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin-only, test-only counterpart of [`Self::revoke_authorization`].\\nReturns `true` when a revocation was cleared and `false` when the\\naccount was not revoked.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "name": "restore_authorization",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "TokenError"
+              }
+            },
+            "ok_type": "bool"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin-only, test-only helper: revokes `account`'s authorization so it can\\nneither send, receive nor be minted to. Balances and total supply are\\nnever modified. Returns `true` when the state changed and `false` when\\nthe account was already revoked (repeat calls are no-ops that emit no\\nevent). This mirrors a Stellar Asset Contract authorization flag for\\nsynthetic test assets only; it is not a production compliance control.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "name": "revoke_authorization",
+      "outputs": [
+        {
+          "result": {
+            "error_type": {
+              "udt": {
+                "name": "TokenError"
+              }
+            },
+            "ok_type": "bool"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "decimals",
+          "type": "u32"
+        }
+      ],
+      "name": "set_decimals",
+      "outputs": []
     }
   },
   {
@@ -227,6 +376,11 @@
           "doc": "",
           "name": "MintCeilingExceeded",
           "value": 6
+        },
+        {
+          "doc": "The sender or recipient has had its test authorization revoked.",
+          "name": "AccountNotAuthorized",
+          "value": 7
         }
       ],
       "doc": "",

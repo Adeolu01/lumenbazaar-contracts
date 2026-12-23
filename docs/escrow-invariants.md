@@ -166,3 +166,8 @@ model action to implementation and test evidence that must remain green.
 | `CancelAdminRotation` | `cancel_admin_rotation`, current admin authorization, pending rotation existence gate | `admin_rotation_requires_acceptance_and_changes_privileges_atomically`, `admin_rotation_rejects_overwrite_expiry_and_replay` |
 | `MultiSessionConservation` | multi-buyer, multi-seller, multi-asset liability and balance conservation across transitions | `generated_mixed_histories_conserve_escrow_liabilities_across_transitions`, `multi_session_multi_asset_conserves_liabilities_across_transitions` |
 | `RefundDestinationPinning` | refund destination pinned to original buyer across cancel, reject, reduce, partial settle, and recovery | `refund_destination_is_pinned_to_original_buyer_across_all_refund_paths`, `adversarial_refund_redirection_cannot_divert_escrow` |
+
+
+## Persistent Session Storage Archival Recovery (#344)
+
+When persistent session storage entries archive and are restored (tested in `scripts/local/session-archival-recovery.test.mjs` and `rehearse_persistent_session_storage_archival_recovery` in `contracts/upto-session/src/test.rs`), active `Open` sessions preserve exact escrow liability (`get_escrow_liability`), terminal sessions (`Settled`, `Cancelled`, `Expired`) remain immutable, and partial or repeated restoration leaves indexes consistent.

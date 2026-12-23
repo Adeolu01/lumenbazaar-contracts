@@ -51,8 +51,28 @@
       "kind": "function"
     },
     {
+      "module": "l",
+      "name": "2",
+      "kind": "function"
+    },
+    {
+      "module": "m",
+      "name": "b",
+      "kind": "function"
+    },
+    {
       "module": "v",
       "name": "g",
+      "kind": "function"
+    },
+    {
+      "module": "x",
+      "name": "1",
+      "kind": "function"
+    },
+    {
+      "module": "x",
+      "name": "5",
       "kind": "function"
     }
   ],
@@ -86,6 +106,10 @@
       "kind": "function"
     },
     {
+      "name": "is_authorized",
+      "kind": "function"
+    },
+    {
       "name": "memory",
       "kind": "memory"
     },
@@ -99,6 +123,18 @@
     },
     {
       "name": "name",
+      "kind": "function"
+    },
+    {
+      "name": "restore_authorization",
+      "kind": "function"
+    },
+    {
+      "name": "revoke_authorization",
+      "kind": "function"
+    },
+    {
+      "name": "set_decimals",
       "kind": "function"
     },
     {

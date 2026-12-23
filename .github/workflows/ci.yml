@@ -218,7 +218,9 @@ jobs:
 
       - name: Check TypeScript bindings
         run: |
+          node --test scripts/lib/spec-semantic-hash.test.mjs
           node scripts/generate-bindings.mjs --skip-build
+          node scripts/generate-bindings.mjs --verify
           git diff --exit-code -- bindings/upto-session
           npm --prefix bindings/upto-session ci
           npm --prefix bindings/upto-session audit --omit=dev
@@ -228,9 +230,18 @@ jobs:
           node scripts/verify-binding-spec-hash.mjs
           node --test scripts/test-binding-optional-fields.mjs
           node scripts/test-binding-client-validation.mjs
+          node scripts/test-version-negotiation.mjs
+          node scripts/test-address-canonicalization.mjs
+          node scripts/test-bigint-boundaries.mjs
+          node scripts/test-tx-assembly-snapshots.mjs
+          node scripts/test-spec-semantic-hash.mjs
           node scripts/smoke-upto-session-bindings.mjs
           node --test scripts/test-contract-errors.mjs
           node --test scripts/test-transaction-evidence.mjs
+          node --test scripts/test-binding-rpc-helpers.mjs
+          node scripts/check-binding-license.mjs
+          node --test scripts/test-binding-helpers.mjs
+          node --test scripts/test-binding-export-matrix.mjs scripts/test-binding-tree-shaking.mjs
 
       - name: Check usage receipt commitments
         run: node scripts/check-usage-receipt-fixtures.mjs
@@ -265,13 +276,22 @@ jobs:
       - name: Check security checklist
         run: node scripts/check-security-checklist.mjs
 
-      - name: Check audit readiness
-        run: node scripts/check-audit-readiness.mjs
+      - name: Check audit readiness and release artifact index
+        run: |
+          node scripts/check-audit-readiness.mjs
+          node --test scripts/lib/release-index.test.mjs
+          node scripts/generate-release-index.mjs
+          node scripts/check-release-index.mjs
 
       - name: Check public deployment evidence
         run: |
+          node --test scripts/lib/simulation-evidence.test.mjs
           node --test scripts/testnet/generate-public-manifest.test.mjs scripts/verify-horizon-evidence.test.mjs
+          node --test scripts/testnet/manifest-checks.test.mjs
           node scripts/check-deployment-evidence.mjs
 
-      - name: Check public lifecycle evidence
-        run: node scripts/check-testnet-lifecycle.mjs
+      - name: Check public lifecycle evidence and parity
+        run: |
+          node scripts/check-testnet-lifecycle.mjs
+          node --test scripts/lib/lifecycle-parity.test.mjs
+          node scripts/check-lifecycle-parity.mjs --offline

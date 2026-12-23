@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { assertManifestNotExpired } from "../lib/manifest-expiry.mjs";
 import { hasFlag, readManifest, repoRoot, runStellar } from "../lib/stellar-cli.mjs";
 
 const dryRun = hasFlag("--dry-run");
@@ -9,6 +10,7 @@ const manifestPath = process.env.LUMENBAZAAR_DEPLOYMENT_MANIFEST
   ? resolve(repoRoot, process.env.LUMENBAZAAR_DEPLOYMENT_MANIFEST)
   : join(repoRoot, "deployments", "testnet.json");
 const manifest = readManifest(manifestPath);
+if (!dryRun) assertManifestNotExpired(manifest);
 const contracts = manifest.contracts || {};
 const names = ["upto-session", "test-token", "policy-wallet-example"];
 const deployed = dryRun ? names : names.filter((name) => contracts[name]);

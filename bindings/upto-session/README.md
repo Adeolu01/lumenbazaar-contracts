@@ -188,6 +188,19 @@ All contract failures use stable numeric `u32` error codes (`1..=60`). Use `deco
 | 59 | `SequenceExhausted` | v3 addition | Sequence Exhaustion & Idempotency Protection |
 | 60 | `IdempotencyConflict` | v3 addition | Sequence Exhaustion & Idempotency Protection |
 
+## Event, status and license helpers
+
+| Export | Source Module | Purpose |
+| --- | --- | --- |
+| `decodeContractEvent(event, expected)` | `src/contractEvents.ts` | Identifies an RPC event by topic and `event_version`; throws `EventDecodeError` (`unsupported_network`, `wrong_network`, `wrong_contract`, `failed_call`, `malformed`, `unknown_event`, `unsupported_version`). |
+| `CONTRACT_EVENTS` / `contractEventName(topic)` | `src/contractEvents.ts` | Stable event discriminant table and topic lookup. |
+| `decodeSessionStatus(status)` / `matchSessionStatus(status, handlers)` | `src/sessionStatus.ts` | Exhaustive `SessionStatus` decoding; throws `SessionStatusDecodeError` (`malformed`, `unknown_status`). |
+| `hasBindingSourceLicense(source)` / `assertBindingSourceLicense(source)` | `src/sourceLicense.ts` | Checks the SPDX header stamped on generated sources; `scripts/check-binding-license.mjs` enforces it in CI. |
+
+`decodeContractEvent` checks topics and `event_version` only, not the other
+data fields. It rejects pubnet. Status values carry no network identity, so
+bind the client with `createValidatedClient` before reading them.
+
 ## Simulation without signing
 
 `simulateContractCall(() => contract.create_session(args))` returns a typed
@@ -205,6 +218,28 @@ IDs and passphrases before RPC use. Custom networks must provide both a
 manifest SHA-256 and an explicit stable `networkId`.
 
 As long as your editor is configured to show JavaScript/TypeScript documentation, you can pause your typing at that `|` to get a list of all exports and inline-documentation for each. It exports a separate [async](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function) function for each method in the smart contract, with documentation for each generated from the comments the contract's author included in the original source code.
+
+## Entry Points (ESM and CommonJS)
+
+Every entry point below resolves under both `import` and `require`, with its own type declarations. Entry points marked SDK-free never pull `@stellar/stellar-sdk` into a consumer bundle.
+
+| Import path | SDK-free | Guaranteed exports |
+| --- | --- | --- |
+| `upto-session` | no | `Client`, `ContractError`, `deriveSessionId`, `createValidatedClient` |
+| `upto-session/errors` | yes | `CONTRACT_ERROR_CODES`, `decodeContractError`, `isContractError` |
+| `upto-session/session-id` | no | `deriveSessionId`, `deriveSessionIdPreimage`, `validateSessionIdInput` |
+| `upto-session/usage-receipt` | no | `canonicalizeUsageReceipt`, `hashUsageReceipt`, `parseCanonicalUsageReceipt` |
+| `upto-session/simulation` | yes | `simulateContractCall` |
+| `upto-session/transaction-evidence` | no | `submitWithEvidence`, `assertConfirmedEvidence`, `resolveEvidenceNetwork` |
+| `upto-session/client-validation` | no | `createValidatedClient`, `validateClientIdentity` |
+| `upto-session/export-matrix` | yes | `BINDING_EXPORT_MATRIX`, `resolveBindingEntryPoint` |
+
+Failure behavior:
+
+- Importing any other subpath fails at resolution with `ERR_PACKAGE_PATH_NOT_EXPORTED`; `resolveBindingEntryPoint` throws for it.
+- `createValidatedClient` throws before a client exists (and before any RPC call) when the contract ID, network passphrase or manifest hash is malformed or does not match the deployment.
+- ESM and CommonJS builds are separate module instances. Do not mix them in one process if you rely on `instanceof` (for example `EvidenceError`).
+- For a small bundle, import from a subpath. The root entry re-exports the whole Stellar SDK and installs a `window.Buffer` shim.
 
 <!-- lumenbazaar:transaction-evidence (appended by scripts/generate-bindings.mjs; edit scripts/templates/README.transactionEvidence.md) -->
 
@@ -305,3 +340,70 @@ LBT, the repository's test token, is a custom test-only token and is not USDC.
 - Treat `pending` as an unknown outcome. Poll the reported hash until it is
   confirmed or failed, or until the transaction's time bounds have passed,
   before deciding whether to build a new transaction. Never resubmit blindly.
+
+<!-- lumenbazaar:rpc-helpers (appended by scripts/generate-bindings.mjs; edit scripts/templates/README.rpcHelpers.md) -->
+
+# RPC helpers
+
+These helpers are read-only support code. They never sign or submit.
+
+## Pagination
+
+`paginateRpc(options)` yields one page per request and
+`collectRpcPages(options)` gathers them. You supply `fetchPage`, which adapts an
+RPC list method such as `getEvents`, `getTransactions` or `getLedgers`:
+
+```ts
+import { Networks, rpc, collectRpcPages } from "upto-session";
+
+const server = new rpc.Server("https://soroban-testnet.stellar.org");
+const filters = [{ type: "contract" as const, contractIds: ["C..."] }];
+
+const result = await collectRpcPages({
+  networkPassphrase: Networks.TESTNET, // or Networks.STANDALONE
+  rpc: server,
+  limit: 100, // default 100, at most 200
+  maxPages: 20, // default 100, at most 1000
+  fetchPage: async ({ cursor, limit }) => {
+    const page = await server.getEvents(
+      cursor ? { filters, cursor, limit } : { filters, startLedger, limit },
+    );
+    return { items: page.events, cursor: page.cursor };
+  },
+});
+
+if (!result.complete) {
+  // The page budget ran out. Pass result.nextCursor as `cursor` to continue.
+}
+```
+
+The scan ends when the RPC returns no cursor, or an empty page with an unchanged
+cursor. An empty page with a new cursor continues. Because `getEvents` can keep
+advancing its cursor, check `complete` rather than assuming it.
+
+Failures raise `RpcPaginationError` with a `code`:
+
+| Code | Meaning |
+| --- | --- |
+| `unsupported_network` | Passphrase is not testnet or standalone. No request is made. |
+| `network_mismatch` | The RPC serves another network. No page is read. |
+| `invalid_configuration` | `limit`, `maxPages` or `cursor` is out of range. |
+| `rpc_error` | A request failed. `cause` holds the error and `cursor` the position. |
+| `malformed_page` | Items are not an array or exceed `limit`, or the cursor is not a short string. |
+| `cursor_stalled` | The RPC repeated a cursor in a way that would repeat results. |
+
+## Retry-After parsing
+
+`parseRetryAfter(value, { nowMs, maxDelayMs })` accepts delay seconds or any of
+the three HTTP date formats and returns:
+
+| `status` | Meaning |
+| --- | --- |
+| `delay` | Wait `delayMs`, then retry. A date in the past gives `0`. |
+| `exceeds_limit` | The server asked for more than `maxDelayMs` (default 5 minutes). The real `delayMs` is returned unclamped so you do not retry early. |
+| `absent` | No header value. |
+| `invalid` | Not a valid value, including negative, fractional or comma-joined input. |
+
+It throws `RangeError` only for invalid options. Retrying a submission is never
+implied: a transaction whose outcome is unknown must be resolved by its hash, as
+described under safe signer boundaries above.

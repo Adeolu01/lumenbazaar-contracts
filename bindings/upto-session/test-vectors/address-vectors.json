@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "syntheticOnly": true,
+  "valid": [
+    {
+      "kind": "account",
+      "address": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+      "scValXdrBase64": "AAAAEgAAAAAAAAAAERERERERERERERERERERERERERERERERERERERERERE="
+    },
+    {
+      "kind": "account",
+      "address": "GARCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCFRVX",
+      "scValXdrBase64": "AAAAEgAAAAAAAAAAIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI="
+    },
+    {
+      "kind": "contract",
+      "address": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+      "scValXdrBase64": "AAAAEgAAAAEzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMw=="
+    },
+    {
+      "kind": "contract",
+      "address": "CBCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEJ5HZ",
+      "scValXdrBase64": "AAAAEgAAAAFERERERERERERERERERERERERERERERERERERERERERA=="
+    }
+  ],
+  "invalid": [
+    {
+      "input": "",
+      "reason": "empty string"
+    },
+    {
+      "input": " GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M ",
+      "reason": "surrounding whitespace"
+    },
+    {
+      "input": "gairceirceirceirceirceirceirceirceirceirceirceirceircf6m",
+      "reason": "lowercase StrKey"
+    },
+    {
+      "input": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6A",
+      "reason": "bad checksum"
+    },
+    {
+      "input": "GAIRCEIRCEIRCEIRCEIR",
+      "reason": "invalid length"
+    },
+    {
+      "input": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+      "expectedKind": "contract",
+      "reason": "account passed where contract expected"
+    },
+    {
+      "input": "CAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGGJH",
+      "expectedKind": "account",
+      "reason": "contract passed where account expected"
+    },
+    {
+      "input": "SBKVKVKVKVKVKVKVKVKVKVKVKVKVKVKVKVKVKVKVKVKVKVKVKVKVLOIW",
+      "reason": "secret seed rejected"
+    }
+  ]
+}

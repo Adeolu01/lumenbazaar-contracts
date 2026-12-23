@@ -57,6 +57,24 @@ When a cap reduction and a session-creation authorization land in the same ledge
 
 Revocation in this example is not a production custody control; see the warning above.
 
+## Owner Recovery
+
+For a lost or compromised owner key, the owner pre-configures a recovery guardian. Recovery is time-delayed so the current owner can cancel it, and it fails closed at every step:
+
+- `set_recovery_guardian(guardian, delay_ledgers)` (owner): the guardian must differ from the owner and the delay must be between `MIN_RECOVERY_DELAY_LEDGERS` (one day) and `MAX_RECOVERY_DELAY_LEDGERS` (30 days). It cannot change while a recovery is pending. `clear_recovery_guardian()` removes it.
+- `initiate_owner_recovery(new_owner)` (guardian): records a request executable after the delay and for `RECOVERY_EXECUTION_WINDOW_LEDGERS` (seven days). Only one live request exists at a time (`RecoveryPending`); an expired request can be replaced.
+- `cancel_owner_recovery()` (owner): discards the request.
+- `complete_owner_recovery()` (new owner): succeeds only from `executable_at_ledger` up to, but excluding, `expires_at_ledger` (`RecoveryNotReady` / `RecoveryExpired` otherwise). Ownership moves, any pending owner rotation and the guardian are cleared, and every existing agent policy is invalidated through the emergency epoch below because the previous key is presumed compromised. A second call fails with `RecoveryNotFound`.
+- `get_recovery_guardian()` and `get_owner_recovery()` expose the configuration and the live request.
+
+## Emergency Revoke All
+
+`emergency_revoke_all()` (owner) advances an emergency epoch in constant time and publishes `EmergencyRevokeAll`. Every policy granted in an earlier epoch fails closed with `EmergencyRevoked` (33) in `get_policy`, `check_payment`, `authorize_payment` and `authorize_payment_with_nonce` (including replays of a recorded nonce); `preview_payment` reports `PolicyDenialReason::EmergencyRevoked` and `get_policy_status` reports `Revoked`. Daily counters are untouched. A later `set_policy` re-grants a single agent in the new epoch, starting again from revision 0 like a grant after `revoke_policy`. Repeated calls keep advancing the epoch (`get_emergency_epoch()`). `get_agent_policies` still lists historical policy IDs.
+
+## Authorization Footprint Budget
+
+Each agent creates up to four daily counter entries on its first payment of a ledger day (authorization count, total spend, seller spend, resource spend) and one more for every new seller or resource it pays. `set_footprint_budget(max_entries)` (owner, `MIN_FOOTPRINT_BUDGET..=MAX_FOOTPRINT_BUDGET`) caps the distinct entries one agent may create per ledger day. The default equals the maximum a valid policy can reach, so it never denies until the owner lowers it. A payment that would exceed the budget fails with `FootprintBudgetExceeded` (35) before any state changes, `preview_payment` reports `PolicyDenialReason::FootprintBudgetExceeded`, and repeating an already-counted shape or replaying a nonce consumes nothing. `get_footprint_budget()` and `daily_footprint(agent)` expose the limit and current use; the counter resets with the ledger day.
+
 ## Owner Rotation
 
 The contract provides an expiring two-step owner rotation modeled independently from `upto-session` administration:

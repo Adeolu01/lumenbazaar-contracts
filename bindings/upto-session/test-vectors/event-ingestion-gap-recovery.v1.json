@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "contract": "upto-session",
+  "interfaceVersion": 3,
+  "orderingTuple": ["ledger", "tx_index", "event_index"],
+  "fixtures": [
+    {
+      "id": "missing-event-within-tx",
+      "gapType": "missing_event",
+      "description": "Indexer observes event_index 0 and 2 in the same transaction; backfill fetches event_index 1 without duplicating 0 or 2.",
+      "initialStream": [
+        {
+          "ledger": 500300,
+          "tx_index": 0,
+          "tx_hash": "1010101010101010101010101010101010101010101010101010101010101010",
+          "event_index": 0,
+          "sequence": 1,
+          "event_type": "SessionCreated"
+        },
+        {
+          "ledger": 500300,
+          "tx_index": 0,
+          "tx_hash": "1010101010101010101010101010101010101010101010101010101010101010",
+          "event_index": 2,
+          "sequence": 3,
+          "event_type": "SessionSettled"
+        }
+      ],
+      "backfillEvents": [
+        {
+          "ledger": 500300,
+          "tx_index": 0,
+          "tx_hash": "1010101010101010101010101010101010101010101010101010101010101010",
+          "event_index": 0,
+          "sequence": 1,
+          "event_type": "SessionCreated"
+        },
+        {
+          "ledger": 500300,
+          "tx_index": 0,
+          "tx_hash": "1010101010101010101010101010101010101010101010101010101010101010",
+          "event_index": 1,
+          "sequence": 2,
+          "event_type": "SessionExpiryExtended"
+        }
+      ],
+      "expectedMergedOrder": [
+        { "ledger": 500300, "tx_index": 0, "event_index": 0, "sequence": 1, "event_type": "SessionCreated" },
+        { "ledger": 500300, "tx_index": 0, "event_index": 1, "sequence": 2, "event_type": "SessionExpiryExtended" },
+        { "ledger": 500300, "tx_index": 0, "event_index": 2, "sequence": 3, "event_type": "SessionSettled" }
+      ]
+    },
+    {
+      "id": "missing-ledger-range",
+      "gapType": "missing_ledger",
+      "description": "Indexer misses ledger 500311 between 500310 and 500312; backfill restores lifecycle order.",
+      "initialStream": [
+        {
+          "ledger": 500310,
+          "tx_index": 0,
+          "tx_hash": "2020202020202020202020202020202020202020202020202020202020202020",
+          "event_index": 0,
+          "sequence": 10,
+          "event_type": "SessionCreated"
+        },
+        {
+          "ledger": 500312,
+          "tx_index": 0,
+          "tx_hash": "4040404040404040404040404040404040404040404040404040404040404040",
+          "event_index": 0,
+          "sequence": 12,
+          "event_type": "SessionSettled"
+        }
+      ],
+      "backfillEvents": [
+        {
+          "ledger": 500311,
+          "tx_index": 0,
+          "tx_hash": "3030303030303030303030303030303030303030303030303030303030303030",
+          "event_index": 0,
+          "sequence": 11,
+          "event_type": "SessionCapReduced"
+        }
+      ],
+      "expectedMergedOrder": [
+        { "ledger": 500310, "tx_index": 0, "event_index": 0, "sequence": 10, "event_type": "SessionCreated" },
+        { "ledger": 500311, "tx_index": 0, "event_index": 0, "sequence": 11, "event_type": "SessionCapReduced" },
+        { "ledger": 500312, "tx_index": 0, "event_index": 0, "sequence": 12, "event_type": "SessionSettled" }
+      ]
+    },
+    {
+      "id": "truncated-transaction-page",
+      "gapType": "truncated_transaction",
+      "description": "Truncated RPC page delivers prefix of a multi-event transaction; backfill resumes from cursor without duplicating committed prefix.",
+      "initialStream": [
+        {
+          "ledger": 500320,
+          "tx_index": 1,
+          "tx_hash": "5050505050505050505050505050505050505050505050505050505050505050",
+          "event_index": 0,
+          "sequence": 20,
+          "event_type": "SessionCreated"
+        }
+      ],
+      "backfillEvents": [
+        {
+          "ledger": 500320,
+          "tx_index": 1,
+          "tx_hash": "5050505050505050505050505050505050505050505050505050505050505050",
+          "event_index": 0,
+          "sequence": 20,
+          "event_type": "SessionCreated"
+        },
+        {
+          "ledger": 500320,
+          "tx_index": 1,
+          "tx_hash": "5050505050505050505050505050505050505050505050505050505050505050",
+          "event_index": 1,
+          "sequence": 21,
+          "event_type": "SessionCancelled"
+        }
+      ],
+      "expectedMergedOrder": [
+        { "ledger": 500320, "tx_index": 1, "event_index": 0, "sequence": 20, "event_type": "SessionCreated" },
+        { "ledger": 500320, "tx_index": 1, "event_index": 1, "sequence": 21, "event_type": "SessionCancelled" }
+      ]
+    }
+  ]
+}

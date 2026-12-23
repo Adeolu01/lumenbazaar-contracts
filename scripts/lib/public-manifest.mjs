@@ -1,4 +1,6 @@
 import { testnetNetwork } from "./deployment-evidence.mjs";
+import { parseUtcTimestamp } from "./manifest-expiry.mjs";
+import { SIGNER_ROLES } from "./signer-role-matrix.mjs";
 
 export const publicContractNames = ["upto-session", "test-token", "policy-wallet-example"];
 
@@ -102,7 +104,7 @@ export function buildPublicDeploymentManifest(local, receipts) {
   for (const key of Object.keys(local)) {
     if (knownLocalTopLevelFields.has(key)) {
       dropped.push(key);
-    } else if (!["admin", "contracts", "deployer", "sourceCommit", "toolchain"].includes(key)) {
+    } else if (!["admin", "contracts", "deployer", "expiresAt", "sourceCommit", "toolchain"].includes(key)) {
       unknown.push(key);
     }
   }
@@ -145,12 +147,12 @@ export function buildPublicDeploymentManifest(local, receipts) {
     for (const operation of ["upload", "deploy", "initialize"]) {
       const allowed = operation === "upload" ? ["transactionHash", "wasmHash"] : ["transactionHash"];
       const recorded = pick(contract[operation] ?? {}, allowed, `${path}.${operation}`, unknown);
-      const expectedSource = operation === "initialize" ? local.admin : local.deployer;
+      const expectedSource = local[SIGNER_ROLES[operation]];
       const receipt = requireReceipt(receipts, recorded.transactionHash, `${path}.${operation}`);
       requireSuccessfulReceipt(receipt, `${path}.${operation}`);
       if (receipt.sourceAccount !== expectedSource) {
         throw new ManifestGenerationError(
-          `${path}.${operation} was signed by an account other than the recorded ${operation === "initialize" ? "admin" : "deployer"}`,
+          `${path}.${operation} was signed by an account other than the recorded ${SIGNER_ROLES[operation]}`,
         );
       }
       output[operation] = { ...recorded, ledger: receipt.ledger, createdAt: receipt.createdAt };
@@ -174,6 +176,13 @@ export function buildPublicDeploymentManifest(local, receipts) {
     contracts,
     limitations: deploymentLimitations,
   };
+  // Optional, so manifests without it regenerate byte-identically.
+  if (local.expiresAt !== undefined) {
+    if (parseUtcTimestamp(local.expiresAt) === null) {
+      throw new ManifestGenerationError("expiresAt must be a UTC timestamp such as 2027-01-01T00:00:00Z");
+    }
+    document.expiresAt = local.expiresAt;
+  }
   return { document, dropped: dropped.sort(), date: earliestDate(collectCreatedAt(contracts)) };
 }
 

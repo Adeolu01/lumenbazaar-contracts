@@ -798,15 +798,9 @@ impl UptoSessionContract {
             Some(rotation) => {
                 let current_ledger = env.ledger().sequence();
                 if current_ledger >= rotation.expires_at_ledger {
-                    Ok(AdminRotationStatus::Expired {
-                        pending_admin: rotation.pending_admin,
-                        expires_at_ledger: rotation.expires_at_ledger,
-                    })
+                    Ok(AdminRotationStatus::Expired(rotation))
                 } else {
-                    Ok(AdminRotationStatus::Active {
-                        pending_admin: rotation.pending_admin,
-                        expires_at_ledger: rotation.expires_at_ledger,
-                    })
+                    Ok(AdminRotationStatus::Active(rotation))
                 }
             }
         }
@@ -1882,7 +1876,7 @@ impl UptoSessionContract {
         storage::read_session(&env, &session_id).ok_or(ContractError::SessionNotFound)
     }
 
-    pub fn get_immutable_session_terms_digest(
+    pub fn get_session_terms_digest(
         env: Env,
         session_id: BytesN<32>,
     ) -> Result<BytesN<32>, ContractError> {
@@ -1999,7 +1993,7 @@ impl UptoSessionContract {
         Ok(count)
     }
 
-    pub fn get_open_session_age_distribution(
+    pub fn get_open_session_age_buckets(
         env: Env,
         asset: Address,
         bucket_size: u32,
@@ -2014,7 +2008,7 @@ impl UptoSessionContract {
         let now = env.ledger().sequence();
         let mut buckets = Vec::new(&env);
         for _ in 0..bucket_count {
-            buckets.push_back(0);
+            buckets.push_back(0u32);
         }
         let mut open_count = 0u32;
         let total = storage::read_next_session_sequence(&env);

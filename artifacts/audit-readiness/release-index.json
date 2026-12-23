@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "kind": "content-addressed-release-index",
+  "digestAlgorithm": "sha256",
+  "artifacts": [
+    {
+      "logicalRole": "bindings",
+      "path": "bindings/upto-session/package.json",
+      "mediaType": "application/json",
+      "algorithm": "sha256",
+      "digest": "60102be0e0d160187ca748837d4a9dea8656e5874b7f2332d950dbf88ee7e353",
+      "size": 605
+    },
+    {
+      "logicalRole": "bindings",
+      "path": "bindings/upto-session/src/index.ts",
+      "mediaType": "application/typescript",
+      "algorithm": "sha256",
+      "digest": "5702dfd0788dbbeb843fdb1dbc376c4ca5c60985758fdec0503fa2179d8a456f",
+      "size": 64805
+    },
+    {
+      "logicalRole": "manifest",
+      "path": "deployments/testnet-2026-10-20.json",
+      "mediaType": "application/json",
+      "algorithm": "sha256",
+      "digest": "6545d918f12106b761deaca7c921ea012744a79d9966e98e9305c47a761becdd",
+      "size": 3329
+    },
+    {
+      "logicalRole": "provenance",
+      "path": "artifacts/audit-readiness/interface-freeze.json",
+      "mediaType": "application/json",
+      "algorithm": "sha256",
+      "digest": "0a3e0d733e4b976ce098fa2464d71989adc2439c5a85fb1908aaf6f0e58c1920",
+      "size": 1305
+    },
+    {
+      "logicalRole": "security-evidence",
+      "path": "docs/security-checklist.md",
+      "mediaType": "text/markdown",
+      "algorithm": "sha256",
+      "digest": "e96795620a69bd11736f916f2bd69d9a1192abec32417dd4f52d322caad0c4fa",
+      "size": 8260
+    },
+    {
+      "logicalRole": "spec",
+      "path": "artifacts/spec/upto-session.json",
+      "mediaType": "application/json",
+      "algorithm": "sha256",
+      "digest": "240c46a92107ba4ae284d7a505602ea796423186eea7ca5e6dc176996f87b08f",
+      "size": 83861
+    }
+  ]
+}

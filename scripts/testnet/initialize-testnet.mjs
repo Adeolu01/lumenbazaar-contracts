@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { assertManifestNotExpired } from "../lib/manifest-expiry.mjs";
 import { recordReceipt, requireTestnet, verifyTestnetNetwork } from "../lib/network-receipts.mjs";
 import {
   hasFlag,
@@ -17,6 +18,7 @@ const manifest = readManifest(manifestPath);
 const contracts = manifest.contracts || {};
 
 if (!dryRun) {
+  assertManifestNotExpired(manifest);
   requireTestnet();
   await verifyTestnetNetwork();
 } else {

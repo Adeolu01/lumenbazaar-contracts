@@ -166,6 +166,14 @@ extension only when the remaining TTL is at or below the threshold.
 - The policy wallet owner can update its own spending policy. That authority does not grant access to
   another buyer's session or permit settlement by a different seller.
 
+- The policy wallet example adds owner recovery, emergency revoke-all and a per-agent daily
+  footprint budget. Recovery requires a pre-configured guardian, a delay of at least one day and
+  the new owner's authorization, and the current owner can cancel it. Completing it invalidates
+  every existing agent policy, so a stolen owner key cannot keep previously granted spend
+  authority alive. A compromised guardian can only start a request that the owner can cancel
+  before it executes; a compromised owner key is not mitigated before recovery completes. All
+  of this is example code and is not production custody.
+
 ## Known limitations
 
 - `upto` is a LumenBazaar extension and is not presented as an upstream-standard Stellar x402 scheme.
@@ -183,3 +191,16 @@ extension only when the remaining TTL is at or below the threshold.
 - The malicious-token suite demonstrates bounded behaviors, not safety against
   arbitrary token bytecode. Exact balance checks are defense in depth and do
   not remove the configured-asset trust boundary.
+
+
+## Asset Authorization and Clawback Flag Matrix (#352)
+
+`upto-session` relies on standard SEP-41 `transfer` semantics for reviewed allowlisted assets:
+
+| Issuer Flag / State | `create_session` | `settle` | `cancel` / `recover_expired` | Policy |
+| --- | --- | --- | --- | --- |
+| Buyer deauthorized (`AUTH_REQUIRED` / `authorized = false`) | Fails atomically; sequence and liability unchanged | N/A | Fails without mutating `Open` state; succeeds after re-authorization | Supported (fail-closed) |
+| Seller deauthorized (`authorized = false`) | Succeeds (buyer escrows) | Fails without mutating `Open` state; succeeds after re-authorization | Succeeds (refunds buyer) | Supported (fail-closed) |
+| Issuer `AUTH_CLAWBACK_ENABLED` / out-of-band clawback | Not blocked on-chain if SEP-41 `transfer` succeeds | May fail if escrowed balance was clawed back | May fail if escrowed balance was clawed back | **Unsupported in production** — allowlist policy forbids clawback-enabled assets |
+
+All adversarial flag fixtures use synthetic test assets only (`env.register_stellar_asset_contract_v2`).

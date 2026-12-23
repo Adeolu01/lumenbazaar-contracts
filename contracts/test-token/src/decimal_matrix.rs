@@ -70,6 +70,7 @@ pub enum MatrixTokenError {
     InvalidAmount = 3,
     InsufficientBalance = 4,
     BalanceOverflow = 5,
+    DecimalsImmutable = 6,
 }
 
 /// A test-only SEP-41 token whose `decimals` value is chosen at runtime from a
@@ -123,6 +124,11 @@ impl DecimalVariantTokenContract {
             .instance()
             .get(&soroban_sdk::symbol_short!("decimals"))
             .unwrap_or(DECIMALS_7)
+    }
+
+    /// Always rejects: a variant's precision is fixed once initialized.
+    pub fn set_decimals(_decimals: u32) -> Result<(), MatrixTokenError> {
+        Err(MatrixTokenError::DecimalsImmutable)
     }
 
     pub fn name(env: Env) -> String {

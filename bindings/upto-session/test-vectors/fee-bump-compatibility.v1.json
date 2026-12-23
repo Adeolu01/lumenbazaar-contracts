@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "contract": "upto-session",
+  "expectedNetworkPassphrase": "Test SDF Network ; September 2015",
+  "supportedWalletPaths": ["soroban-cli", "sep-10-custodial", "relayer-fee-bump"],
+  "fixtures": [
+    {
+      "id": "valid-fee-bump-preserves-inner-bytes",
+      "walletPath": "relayer-fee-bump",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "currentLedger": 500000,
+      "inner": {
+        "sourceAccount": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+        "feeStroops": 10000,
+        "maxLedger": 500200,
+        "txBytesHex": "00000002aabbccddeeff00112233445566778899"
+      },
+      "outer": {
+        "feeSource": "GARCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCFRVX",
+        "maxFeeStroops": 25000,
+        "wrappedInnerTxBytesHex": "00000002aabbccddeeff00112233445566778899"
+      },
+      "expectedOutcome": "accepted"
+    },
+    {
+      "id": "reject-wrong-network-passphrase",
+      "walletPath": "relayer-fee-bump",
+      "networkPassphrase": "Public Global Stellar Network ; September 2015",
+      "currentLedger": 500000,
+      "inner": {
+        "sourceAccount": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+        "feeStroops": 10000,
+        "maxLedger": 500200,
+        "txBytesHex": "00000002aabbccddeeff00112233445566778899"
+      },
+      "outer": {
+        "feeSource": "GARCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCFRVX",
+        "maxFeeStroops": 25000,
+        "wrappedInnerTxBytesHex": "00000002aabbccddeeff00112233445566778899"
+      },
+      "expectedOutcome": "rejected_wrong_network"
+    },
+    {
+      "id": "reject-expired-inner-bounds",
+      "walletPath": "relayer-fee-bump",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "currentLedger": 500500,
+      "inner": {
+        "sourceAccount": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+        "feeStroops": 10000,
+        "maxLedger": 500200,
+        "txBytesHex": "00000002aabbccddeeff00112233445566778899"
+      },
+      "outer": {
+        "feeSource": "GARCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCFRVX",
+        "maxFeeStroops": 25000,
+        "wrappedInnerTxBytesHex": "00000002aabbccddeeff00112233445566778899"
+      },
+      "expectedOutcome": "rejected_expired"
+    },
+    {
+      "id": "reject-insufficient-outer-fee",
+      "walletPath": "relayer-fee-bump",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "currentLedger": 500000,
+      "inner": {
+        "sourceAccount": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+        "feeStroops": 10000,
+        "maxLedger": 500200,
+        "txBytesHex": "00000002aabbccddeeff00112233445566778899"
+      },
+      "outer": {
+        "feeSource": "GARCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCFRVX",
+        "maxFeeStroops": 5000,
+        "wrappedInnerTxBytesHex": "00000002aabbccddeeff00112233445566778899"
+      },
+      "expectedOutcome": "rejected_insufficient_outer_fee"
+    },
+    {
+      "id": "reject-unsupported-wallet-path-before-signing",
+      "walletPath": "legacy-browser-extension-v0",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "currentLedger": 500000,
+      "inner": {
+        "sourceAccount": "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M",
+        "feeStroops": 10000,
+        "maxLedger": 500200,
+        "txBytesHex": "00000002aabbccddeeff00112233445566778899"
+      },
+      "outer": {
+        "feeSource": "GARCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCFRVX",
+        "maxFeeStroops": 25000,
+        "wrappedInnerTxBytesHex": "00000002aabbccddeeff00112233445566778899"
+      },
+      "expectedOutcome": "rejected_unsupported_wallet_path"
+    }
+  ]
+}

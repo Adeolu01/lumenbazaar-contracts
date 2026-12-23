@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "policyVersion": "v1",
+  "unit": "basis_points",
+  "entrypoints": {
+    "create_session": {
+      "maxCpuIncreaseBps": 1500,
+      "maxMemoryIncreaseBps": 1000,
+      "maxReadsIncreaseBps": 1000,
+      "maxWritesIncreaseBps": 1000,
+      "maxFeeIncreaseBps": 2000
+    },
+    "settle": {
+      "maxCpuIncreaseBps": 1500,
+      "maxMemoryIncreaseBps": 1000,
+      "maxReadsIncreaseBps": 1000,
+      "maxWritesIncreaseBps": 1000,
+      "maxFeeIncreaseBps": 2000
+    },
+    "cancel": {
+      "maxCpuIncreaseBps": 1500,
+      "maxMemoryIncreaseBps": 1000,
+      "maxReadsIncreaseBps": 1000,
+      "maxWritesIncreaseBps": 1000,
+      "maxFeeIncreaseBps": 2000
+    },
+    "recover_expired": {
+      "maxCpuIncreaseBps": 1500,
+      "maxMemoryIncreaseBps": 1000,
+      "maxReadsIncreaseBps": 1000,
+      "maxWritesIncreaseBps": 1000,
+      "maxFeeIncreaseBps": 2000
+    }
+  }
+}

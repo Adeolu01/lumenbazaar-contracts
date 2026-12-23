@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+
+- Restore the `upto-session` and `policy-wallet-example` build: remove a duplicated `#[contracttype]` attribute, use tuple variants for `AdminRotationStatus`, shorten `get_immutable_session_terms_digest` to `get_session_terms_digest` and `get_open_session_age_distribution` to `get_open_session_age_buckets` to satisfy the 32-character contract function name limit, gate the testutils-only `get_storage_ttl_health` behind `cfg(test)`, and repair merge damage in `policy-wallet-example` tests.
+  Compatibility: the renamed methods and the `AdminRotationStatus` shape had never compiled on `develop`, so no deployed interface changes.
+  Migration: none.
+
 ### Added
 
 - Add `scripts/verify-binding-spec-hash.mjs`, which verifies the contract spec embedded in the generated `upto-session` TypeScript binding against a committed digest record (`bindings/upto-session/spec-hash.json`) and the frozen spec (`artifacts/spec/upto-session.json`). It exits 1 on digest drift or entry misalignment and 2 on malformed input; `generate-bindings.mjs` now rewrites the record.
@@ -14,6 +20,61 @@
 
 - Add a `testutils`-only frozen-account fixture (`test-token::freeze_fixture`) and a native asset rejection test suite for `policy-wallet-example`.
   Compatibility: test fixtures, tests and documentation only; contract interfaces, specs and WASM are unchanged.
+  Migration: none.
+
+- Publish a SEP-41 `transfer` event from successful `test-token` transfers and add seeded
+  supply conservation tests (#409, #410).
+  Compatibility: utility token only; method signatures, errors and storage are unchanged, and
+  the contract spec gains the `Transfer` event.
+  Migration: none; redeploy a local or testnet `test-token` to receive events.
+
+- Add bounded RPC cursor pagination (`paginateRpc`, `collectRpcPages`) and `parseRetryAfter`
+  helpers to the `upto-session` TypeScript binding (#420, #421).
+  Compatibility: additive binding exports; the public contract interface is unchanged.
+  Migration: none.
+
+- Add `set_decimals` to the utility-only `test-token` and its decimal variants; it always rejects the request.
+  Compatibility: additive test-only method; production contracts and balances are unaffected.
+  Migration: none.
+
+- Add event discriminant helpers (`decodeContractEvent`, `CONTRACT_EVENTS`) and an exhaustive `SessionStatus` decoder to the `upto-session` binding.
+  Compatibility: additive TypeScript exports; the contract interface is unchanged.
+  Migration: none.
+
+- Stamp generated `upto-session` binding sources with the workspace SPDX license and check it in CI.
+  Compatibility: adds a header comment, a `license` package field and `sourceLicense` exports.
+  Migration: none.
+
+- Add binding subpath entry points (`upto-session/errors`, `/session-id`, `/usage-receipt`, `/simulation`, `/transaction-evidence`, `/client-validation`, `/export-matrix`) with `BINDING_EXPORT_MATRIX` and `resolveBindingEntryPoint`, checked by a browser and Node tree-shaking import smoke test.
+  Compatibility: additive; the root import and contract interface are unchanged.
+  Migration: none.
+
+- Add CommonJS builds and per-format type declarations for every binding entry point.
+  Compatibility: `require("upto-session")` now loads a CommonJS build instead of the ES module; `instanceof` checks do not cross the two formats.
+  Migration: use one module format per process.
+
+- Add read-only deployment manifest expiry validation (`scripts/testnet/check-manifest-expiry.mjs`) and an optional `expiresAt` manifest field; initialize and verify refuse a manifest whose declared `expiresAt` has passed.
+  Compatibility: manifests without `expiresAt` behave as before; deployed contracts unchanged.
+  Migration: none.
+
+- Add a read-only deployment manifest signer role matrix (`scripts/testnet/signer-role-matrix.mjs`) that checks operation signers against network receipts.
+  Compatibility: additive deployment tooling; deployed contracts unchanged.
+  Migration: none.
+
+- Add owner recovery to `policy-wallet-example`: `set_recovery_guardian`, `clear_recovery_guardian`, `initiate_owner_recovery`, `cancel_owner_recovery`, `complete_owner_recovery`, `get_recovery_guardian` and `get_owner_recovery` with a delayed, owner-cancellable, expiring handover (#400).
+  Compatibility: additive methods, types, events and error codes 26-32; existing owner rotation is unchanged.
+  Migration: none.
+
+- Add `emergency_revoke_all` and `get_emergency_epoch` to `policy-wallet-example`, invalidating every agent policy in constant time with an explicit `EmergencyRevoked` error and `PolicyDenialReason` (#401).
+  Compatibility: additive; policies granted before any emergency revoke behave as before, and a new `PolicyDenialReason` variant is appended.
+  Migration: none.
+
+- Add a per-agent daily authorization footprint budget to `policy-wallet-example` (`set_footprint_budget`, `get_footprint_budget`, `daily_footprint`, `FootprintBudgetExceeded`) (#402).
+  Compatibility: additive; the default budget equals the maximum a valid policy can reach, so existing behavior is unchanged until the owner lowers it.
+  Migration: none.
+
+- Add admin-only `revoke_authorization`, `restore_authorization` and `is_authorized` to the utility-only `test-token`, enforced on `transfer` and `mint` with `TokenError::AccountNotAuthorized` (#406).
+  Compatibility: additive methods, error code 7 and events; accounts are authorized by default so existing flows are unchanged.
   Migration: none.
 
 - Add read-only deployment account and network preflight command (`scripts/testnet/preflight-testnet.mjs`) reporting configuration, network, funding, and artifact readiness before build or deployment.

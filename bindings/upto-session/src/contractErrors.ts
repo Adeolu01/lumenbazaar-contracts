@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // Typed decoding of upto-session contract failures.
 //
 // Maintained as a template and copied into the generated binding by

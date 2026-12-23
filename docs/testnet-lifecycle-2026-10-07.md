@@ -36,3 +36,8 @@ node scripts/check-testnet-lifecycle.mjs
 ```
 
 LBT is a custom test-only token, not Circle USDC. This evidence is testnet-only and makes no mainnet claim.
+
+
+## Instance Archival Recovery Rehearsal (#343)
+
+Run `node scripts/local/archival-recovery.mjs --dry-run` (and `node --test scripts/local/archival-recovery.test.mjs`) to verify the instance restore sequence (`snapshot_archived_identity`, `restore_contract_instance`, `verify_executable_identity`, `verify_configuration_identity`). Restoration must preserve both `executableHash` and `configuration` without reinitializing contract state.

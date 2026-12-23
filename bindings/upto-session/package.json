@@ -2,10 +2,99 @@
   "version": "3.0.0",
   "name": "upto-session",
   "type": "module",
-  "exports": "./dist/index.js",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      },
+      "default": "./dist/index.js"
+    },
+    "./errors": {
+      "import": {
+        "types": "./dist/contractErrors.d.ts",
+        "default": "./dist/contractErrors.js"
+      },
+      "require": {
+        "types": "./dist/cjs/contractErrors.d.ts",
+        "default": "./dist/cjs/contractErrors.js"
+      },
+      "default": "./dist/contractErrors.js"
+    },
+    "./session-id": {
+      "import": {
+        "types": "./dist/sessionId.d.ts",
+        "default": "./dist/sessionId.js"
+      },
+      "require": {
+        "types": "./dist/cjs/sessionId.d.ts",
+        "default": "./dist/cjs/sessionId.js"
+      },
+      "default": "./dist/sessionId.js"
+    },
+    "./usage-receipt": {
+      "import": {
+        "types": "./dist/usageReceipt.d.ts",
+        "default": "./dist/usageReceipt.js"
+      },
+      "require": {
+        "types": "./dist/cjs/usageReceipt.d.ts",
+        "default": "./dist/cjs/usageReceipt.js"
+      },
+      "default": "./dist/usageReceipt.js"
+    },
+    "./simulation": {
+      "import": {
+        "types": "./dist/simulation.d.ts",
+        "default": "./dist/simulation.js"
+      },
+      "require": {
+        "types": "./dist/cjs/simulation.d.ts",
+        "default": "./dist/cjs/simulation.js"
+      },
+      "default": "./dist/simulation.js"
+    },
+    "./transaction-evidence": {
+      "import": {
+        "types": "./dist/transactionEvidence.d.ts",
+        "default": "./dist/transactionEvidence.js"
+      },
+      "require": {
+        "types": "./dist/cjs/transactionEvidence.d.ts",
+        "default": "./dist/cjs/transactionEvidence.js"
+      },
+      "default": "./dist/transactionEvidence.js"
+    },
+    "./client-validation": {
+      "import": {
+        "types": "./dist/clientValidation.d.ts",
+        "default": "./dist/clientValidation.js"
+      },
+      "require": {
+        "types": "./dist/cjs/clientValidation.d.ts",
+        "default": "./dist/cjs/clientValidation.js"
+      },
+      "default": "./dist/clientValidation.js"
+    },
+    "./export-matrix": {
+      "import": {
+        "types": "./dist/exportMatrix.d.ts",
+        "default": "./dist/exportMatrix.js"
+      },
+      "require": {
+        "types": "./dist/cjs/exportMatrix.d.ts",
+        "default": "./dist/cjs/exportMatrix.js"
+      },
+      "default": "./dist/exportMatrix.js"
+    }
+  },
   "typings": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/build-binding-cjs.mjs",
     "prepack": "node ../../scripts/generate-binding-attestation.mjs && node ../../scripts/verify-binding-attestation.mjs"
   },
   "dependencies": {
@@ -13,6 +102,19 @@
     "buffer": "6.0.3"
   },
   "devDependencies": {
-    "typescript": "^5.6.2"
-  }
+    "typescript": "^5.6.2",
+    "esbuild": "0.25.12"
+  },
+  "main": "./dist/cjs/index.js",
+  "sideEffects": [
+    "./dist/index.js",
+    "./dist/cjs/index.js"
+  ],
+  "lumenbazaar": {
+    "specSemanticHash": {
+      "algorithm": "sha256",
+      "digest": "5f7f12c63f6abb367538126d15650a97124f74abbcba6db092189f612cb3daba"
+    }
+  },
+  "license": "MIT OR Apache-2.0"
 }
