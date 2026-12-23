@@ -12,7 +12,7 @@ export function classifyRpcError(error: unknown): RpcErrorClassification {
   const status = value?.status ?? value?.code;
   const message = String(value?.message ?? error ?? "RPC error");
   if (status === 429 || /rate.?limit|too many/i.test(message)) {
-    return { kind: "rate_limited", retryable: true, retryAfterMs: value.retryAfter };
+    return { kind: "rate_limited", retryable: true, retryAfterMs: value?.retryAfter, message };
   }
   if (status === 404 || /not found/i.test(message)) return { kind: "not_found", retryable: false, message };
   if (status !== undefined && status >= 400 && status < 500) return { kind: "invalid_request", retryable: false, message };

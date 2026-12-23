@@ -58,6 +58,14 @@ copyFileSync(
   join(outputDir, "src", "usageReceipt.ts"),
 );
 copyFileSync(errorTemplate, join(outputDir, "src", "contractErrors.ts"));
+// Hand-maintained support modules. They live in templates so regeneration
+// reproduces them; `sha256.ts` keeps hashing free of `node:crypto`.
+for (const supportModule of ["sha256", "eventResume", "rpcErrors", "authorizationSerialization"]) {
+  copyFileSync(
+    join(repoRoot, "scripts", "templates", `${supportModule}.ts`),
+    join(outputDir, "src", `${supportModule}.ts`),
+  );
+}
 copyFileSync(
   join(repoRoot, "scripts", "templates", "sessionId.ts"),
   join(outputDir, "src", "sessionId.ts"),
@@ -120,6 +128,16 @@ if (!canonicalBinding.includes(simulationExport)) {
 const clientValidationExport = 'export * from "./clientValidation.js";';
 if (!canonicalBinding.includes(clientValidationExport)) {
   canonicalBinding = `${canonicalBinding.trimEnd()}\n${clientValidationExport}\n`;
+}
+for (const supportExport of [
+  'export * from "./sha256.js";',
+  'export * from "./eventResume.js";',
+  'export * from "./rpcErrors.js";',
+  'export * from "./authorizationSerialization.js";',
+]) {
+  if (!canonicalBinding.includes(supportExport)) {
+    canonicalBinding = `${canonicalBinding.trimEnd()}\n${supportExport}\n`;
+  }
 }
 writeFileSync(bindingPath, canonicalBinding, "utf8");
 

@@ -157,7 +157,7 @@ export interface AssembledLike<T> {
   needsNonInvokerSigningBy(): string[];
   options: {
     networkPassphrase: string;
-    parseResultXdr: (result: any) => T;
+    parseResultXdr: (result: xdr.ScVal) => T;
   };
 }
 
