@@ -68,6 +68,8 @@ pub enum ContractError {
     CounterUnderflow = 62,
     CommitmentIndexFull = 63,
     InvalidStateTransition = 64,
+    InvalidPageLimit = 65,
+    InvalidCursor = 66,
 }
 
 #[cfg(test)]
@@ -140,5 +142,7 @@ mod tests {
         assert_eq!(ContractError::CounterUnderflow as u32, 62);
         assert_eq!(ContractError::CommitmentIndexFull as u32, 63);
         assert_eq!(ContractError::InvalidStateTransition as u32, 64);
+        assert_eq!(ContractError::InvalidPageLimit as u32, 65);
+        assert_eq!(ContractError::InvalidCursor as u32, 66);
     }
 }

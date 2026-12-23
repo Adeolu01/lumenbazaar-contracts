@@ -15,6 +15,7 @@
 //!
 //! Test-only code. Nothing here is deployed.
 
+pub mod differential;
 pub mod input;
 pub mod lifecycle;
 

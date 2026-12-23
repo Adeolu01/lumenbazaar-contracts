@@ -449,6 +449,9 @@ fn execute_lifecycle_sequence(ops: &[LifecycleOp]) {
                     AmountKind::OverCap => INITIAL_CAP + 1,
                 };
                 let expires_at = current_ledger + duration_ledgers;
+                let mut idem_bytes = [0u8; 32];
+                idem_bytes[..8].copy_from_slice(&(sessions.len() as u64 + 1).to_be_bytes());
+                let idempotency_key = BytesN::from_array(&env, &idem_bytes);
 
                 let res = client
                     .mock_auths(&[MockAuth {

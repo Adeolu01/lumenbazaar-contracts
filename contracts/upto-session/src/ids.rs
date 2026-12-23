@@ -581,7 +581,7 @@ mod tests {
             let resource_hash = BytesN::from_array(&env, &resource_bytes);
 
             let mut idempotency_bytes = [0x08u8; 32];
-            if let Some(idempotency_hex) = vec["idempotencyKeyHex"].as_str() {
+            if let Some(idempotency_hex) = vec.get("idempotencyKeyHex").and_then(|v| v.as_str()) {
                 hex::decode_to_slice(idempotency_hex, &mut idempotency_bytes)
                     .expect("valid idempotency key hex");
             }
@@ -661,6 +661,7 @@ mod tests {
     fn immutable_terms_digest_ignores_mutable_lifecycle_fields() {
         let env = Env::default();
         let contract = Address::generate(&env);
+        env.register_at(&contract, crate::UptoSessionContract, ());
         let buyer = Address::generate(&env);
         let seller = Address::generate(&env);
         let asset = Address::generate(&env);
@@ -715,6 +716,41 @@ mod tests {
             )
         });
         assert_ne!(digest1, digest_other_network);
+    }
+
+    #[test]
+    fn commitment_index_keys_isolate_resource_usage_contract_and_network() {
+        let env = Env::default();
+        env.ledger().set_network_id([7; 32]);
+        let first_contract = Address::generate(&env);
+        let second_contract = Address::generate(&env);
+        env.register_at(&first_contract, crate::UptoSessionContract, ());
+        env.register_at(&second_contract, crate::UptoSessionContract, ());
+        let commitment = BytesN::from_array(&env, &[0xAB; 32]);
+
+        let (resource_key, usage_key) = env.as_contract(&first_contract, || {
+            (
+                commitment_index_key(&env, &CommitmentKind::Resource, &commitment),
+                commitment_index_key(&env, &CommitmentKind::Usage, &commitment),
+            )
+        });
+        assert_ne!(resource_key, usage_key);
+
+        let same_resource_key = env.as_contract(&first_contract, || {
+            commitment_index_key(&env, &CommitmentKind::Resource, &commitment)
+        });
+        assert_eq!(resource_key, same_resource_key);
+
+        let other_contract_key = env.as_contract(&second_contract, || {
+            commitment_index_key(&env, &CommitmentKind::Resource, &commitment)
+        });
+        assert_ne!(resource_key, other_contract_key);
+
+        env.ledger().set_network_id([8; 32]);
+        let other_network_key = env.as_contract(&first_contract, || {
+            commitment_index_key(&env, &CommitmentKind::Resource, &commitment)
+        });
+        assert_ne!(resource_key, other_network_key);
     }
 
     fn hex_array(value: impl AsRef<[u8]>) -> std::string::String {

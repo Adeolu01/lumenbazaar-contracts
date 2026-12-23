@@ -2414,7 +2414,7 @@ fn settle_rejects_finalized_sessions() {
     let cancelled_id = BytesN::from_array(&env, &[11; 32]);
 
     env.as_contract(&contract_id, || {
-        let _ = storage::write_session(
+        storage::write_session(
             &env,
             &Session {
                 id: settled_id.clone(),

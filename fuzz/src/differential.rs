@@ -359,6 +359,7 @@ pub fn run_differential_trace(trace: &DiffTraceV1) {
                 } else {
                     admin3.clone()
                 };
+                let idempotency_key = BytesN::from_array(&env, &[step_idx as u8; 32]);
                 let res = client
                     .mock_auths(&[MockAuth {
                         address: &auth_addr,

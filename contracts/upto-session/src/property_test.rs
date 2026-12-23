@@ -705,6 +705,7 @@ fn run_arbitrary_lifecycle_sequence(ops: &[PropLifecycleOp]) {
                 };
                 let expires_at = current_ledger + duration_ledgers;
 
+                let idempotency_key = super::unique_idempotency_key(&env);
                 let res = client
                     .mock_auths(&[MockAuth {
                         address: &caller,
@@ -718,6 +719,7 @@ fn run_arbitrary_lifecycle_sequence(ops: &[PropLifecycleOp]) {
                                 amount,
                                 expires_at,
                                 resource_hash.clone(),
+                                idempotency_key.clone(),
                             )
                                 .into_val(&env),
                             sub_invokes: &[MockAuthInvoke {

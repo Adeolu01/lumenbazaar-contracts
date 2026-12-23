@@ -439,7 +439,6 @@ fn deprecated_assets_reject_creation_but_still_release_capacity() {
     f.client
         .initialize(&f.admin, &vec![&f.env, policy(&asset, 500, 500, 500)]);
     let session = open(&f, &buyer, &asset, 200, 1);
-    f.client.deprecate_asset(&asset, &hash(&f.env, 9));
     f.client.deprecate_asset(&asset, &reason(&f.env, 0xda));
     assert_eq!(
         try_open(&f, &buyer, &asset, 1, 2),
@@ -451,7 +450,6 @@ fn deprecated_assets_reject_creation_but_still_release_capacity() {
     f.env.as_contract(&f.contract_id, || {
         assert_eq!(storage::read_liability(&f.env, &asset), 0);
     });
-    f.client.remove_asset(&asset, &hash(&f.env, 9));
     f.client.remove_asset(&asset, &reason(&f.env, 0xdb));
     assert_eq!(
         f.client.try_get_buyer_exposure(&buyer, &asset),
@@ -830,7 +828,6 @@ fn solvency_is_read_only_authorization_free_and_covers_deprecated_assets() {
     f.client
         .initialize(&f.admin, &vec![&f.env, policy(&asset, 100, 100, 100)]);
     let session = open(&f, &buyer, &asset, 100, 1);
-    f.client.deprecate_asset(&asset, &hash(&f.env, 9));
     f.client.deprecate_asset(&asset, &reason(&f.env, 0xdc));
 
     f.env.set_auths(&[]);
@@ -849,7 +846,6 @@ fn solvency_is_read_only_authorization_free_and_covers_deprecated_assets() {
 
     f.env.mock_all_auths_allowing_non_root_auth();
     f.client.cancel(&session);
-    f.client.remove_asset(&asset, &hash(&f.env, 9));
     f.client.remove_asset(&asset, &reason(&f.env, 0xdd));
     assert_eq!(
         f.client.try_get_asset_solvency(&asset),
