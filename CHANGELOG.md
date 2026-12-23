@@ -10,6 +10,18 @@
 
 ### Added
 
+- Add `scripts/verify-binding-spec-hash.mjs`, which verifies the contract spec embedded in the generated `upto-session` TypeScript binding against a committed digest record (`bindings/upto-session/spec-hash.json`) and the frozen spec (`artifacts/spec/upto-session.json`). It exits 1 on digest drift or entry misalignment and 2 on malformed input; `generate-bindings.mjs` now rewrites the record.
+  Compatibility: additive binding tooling and one new package file; the generated client API and contract interfaces are unchanged.
+  Migration: none. Regenerate bindings with `node scripts/generate-bindings.mjs` to refresh the record.
+
+- Add Node and browser-compatible optional-field compatibility tests for the generated `upto-session` binding (`scripts/test-binding-optional-fields.mjs`), pinning null, undefined and omitted encoding, integer and byte boundaries, and pre-submission rejection of malformed values.
+  Compatibility: tests only; binding behavior is unchanged.
+  Migration: none.
+
+- Add a `testutils`-only frozen-account fixture (`test-token::freeze_fixture`) and a native asset rejection test suite for `policy-wallet-example`.
+  Compatibility: test fixtures, tests and documentation only; contract interfaces, specs and WASM are unchanged.
+  Migration: none.
+
 - Publish a SEP-41 `transfer` event from successful `test-token` transfers and add seeded
   supply conservation tests (#409, #410).
   Compatibility: utility token only; method signatures, errors and storage are unchanged, and

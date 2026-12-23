@@ -69,6 +69,17 @@ failed-transfer, false-balance, partial-transfer, and nested-callback modes. It
 is compiled only for host-side security tests and is not present in the default
 test-token WASM build.
 
+## Freeze-state fixture
+
+The `testutils` feature also exports `freeze_fixture::FrozenAccountTokenContract`,
+a deterministic frozen-account fixture for synthetic test assets. An admin can
+freeze and unfreeze individual accounts; a frozen account cannot send, receive
+or be minted to. Freezing never changes a balance or the total supply, repeated
+`freeze` or `unfreeze` calls are rejected, and each state transition emits
+exactly one event. The fixture is utility-only: it is not part of the default
+`test-token` WASM build, the generated specs, or any production contract
+assumption, and `TestTokenContract` itself has no freeze behavior.
+
 ## Authorization revocation (utility-only)
 
 `revoke_authorization(account)` and `restore_authorization(account)` require the admin and flip a per-account flag, similar to a Stellar Asset Contract authorization flag, for synthetic test assets only. A revoked account cannot send, receive or be minted to (`AccountNotAuthorized`, 7); balances and total supply are never modified by revoking or restoring. Both calls return `true` when the state changed and `false` as a deterministic no-op when it already matched, emitting `AuthorizationRevoked` or `AuthorizationRestored` only on a change. This is not a production compliance control, and the token remains utility-only and must not be deployed to production networks.

@@ -12,6 +12,10 @@ mod panic_free_harness {
     include!("panic_free_test.rs");
 }
 
+mod native_asset_harness {
+    include!("native_asset_test.rs");
+}
+
 use super::*;
 use soroban_sdk::{
     testutils::{Address as _, Events as _, Ledger as _},

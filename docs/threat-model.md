@@ -25,6 +25,10 @@ interface v3 source is published in `deployments/testnet-2026-10-20.json` and
   and rolls back on failed, under-reporting, or partial behavior, but a token
   that consistently fabricates every observed balance can defeat local
   reconciliation. Asset review and allowlisting remain mandatory.
+- The example `policy-wallet-example` contract does not treat the native asset specially:
+  a native-asset payment is denied with `AssetNotAllowed` unless the owner explicitly
+  allowlists the native asset contract in the agent policy. The denial consumes no
+  counters or nonces. This example is not part of the production session path.
 - The `resource_hash` and `usage_hash` values are commitments only. The contract does not validate
   off-chain resource contents or metering calculations.
 - RPC nodes, Horizon, indexers, backend services, and user interfaces are outside the on-chain trust

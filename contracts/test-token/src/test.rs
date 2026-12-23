@@ -10,6 +10,10 @@ mod conformance_harness {
     include!("conformance_test.rs");
 }
 
+mod freeze_fixture_harness {
+    include!("freeze_fixture_test.rs");
+}
+
 #[test]
 fn test_token_utility_is_registered_independently() {
     let env = Env::default();

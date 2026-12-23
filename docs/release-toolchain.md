@@ -183,6 +183,21 @@ they measure local host execution, not RPC simulation or live ledger rent on the
 Use them for regression tracking, and run RPC simulation before production fee budgeting. The
 scheduled native/RPC differential in `docs/native-rpc-differential.md` is the complementary check.
 
+## Binding spec hash verification
+
+`node scripts/verify-binding-spec-hash.mjs` checks that the `ContractSpec` embedded in
+`bindings/upto-session/src/index.ts` matches the record in `bindings/upto-session/spec-hash.json`
+and is aligned with the frozen spec `artifacts/spec/upto-session.json`.
+
+- The binding digest is SHA-256 over the sorted base64 spec entries joined with `\n`. The frozen spec
+  digest is SHA-256 of the file with CRLF normalized to LF.
+- Exit `0`: verified. Exit `1`: digest drift, or entries missing from or not in the frozen spec
+  (the missing and extra entries are listed). Exit `2`: unreadable or malformed input, including a
+  missing, empty, duplicated, unsorted or non-canonical spec array, or a malformed record.
+- `--json` prints a machine-readable result. `--write` refreshes the record; it is run by
+  `scripts/generate-bindings.mjs`, so regenerate the binding rather than editing the record by hand.
+- Decoding entries requires the binding dependencies (`npm --prefix bindings/upto-session ci`).
+
 ## Manifest checks before release
 
 Before citing a deployment manifest as release evidence, run both read-only
