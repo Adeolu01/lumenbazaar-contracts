@@ -3,6 +3,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   artifactNameForWasm,
+  readBuilderImage,
   readLockfile,
   readToolchain,
   sha256Hex,
@@ -29,6 +30,10 @@ const provenance = JSON.parse(readFileSync(provenancePath, "utf8"));
 const sbom = JSON.parse(readFileSync(sbomPath, "utf8"));
 const lockfile = readLockfile(repoRoot);
 const toolchain = readToolchain(repoRoot);
+const builderImage = readBuilderImage(repoRoot, {
+  imageRef: argumentValue("--builder-image"),
+  imageDigest: argumentValue("--builder-image-digest"),
+});
 
 const wasmFiles = existsSync(wasmDir)
   ? readdirSync(wasmDir).filter((fileName) => fileName.endsWith(".wasm"))
@@ -45,6 +50,7 @@ const failures = verifyProvenance({
   packages: lockfile.packages,
   lockfileSha256: lockfile.sha256,
   toolchain,
+  builderImage,
   artifacts,
   expectedWasmFiles,
 });
