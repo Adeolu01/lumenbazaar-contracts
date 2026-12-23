@@ -8,6 +8,12 @@
 import { Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import type { FeeBumpTransaction, Transaction, rpc, xdr } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
+import {
+  preflightTransactionFee,
+  resolveFeeCeiling,
+  type FeeCeilingInput,
+  type FeePreflightRejected,
+} from "./amounts.js";
 import type { Client } from "./index.js";
 
 export type EvidenceNetwork = "testnet" | "standalone";
@@ -56,6 +62,8 @@ export interface EvidenceOptions {
   timeoutMs?: number;
   /** Delay between `getTransaction` polls. Default 1 s, between 100 ms and 30 s. */
   pollIntervalMs?: number;
+  /** Optional caller-supplied fee ceiling overrides in stroops; defaults to the network ceiling. */
+  feeCeiling?: FeeCeilingInput;
   /** Injectable clock and sleep for deterministic tests. */
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
@@ -116,14 +124,16 @@ export type EvidenceErrorCode =
   | "not_a_write"
   | "not_simulated"
   | "additional_signers_required"
+  | "fee_ceiling_exceeded"
   | "signer_rejected"
   | "signer_modified_transaction"
   | "rpc_error"
   | "malformed_rpc_response";
 
 /**
- * Raised for configuration problems, signer refusals and RPC/transport
- * problems. On-chain failure is never an exception; it is `FailedEvidence`.
+ * Raised for configuration problems, fee ceiling rejections, signer refusals
+ * and RPC/transport problems. On-chain failure is never an exception; it is
+ * `FailedEvidence`.
  */
 export class EvidenceError extends Error {
   readonly code: EvidenceErrorCode;
@@ -135,11 +145,18 @@ export class EvidenceError extends Error {
    */
   readonly expectedTransactionHash?: string;
   readonly retryable: boolean;
+  /** Typed fee preflight result when rejected for exceeding a fee ceiling. */
+  readonly feePreflight?: FeePreflightRejected;
 
   constructor(
     code: EvidenceErrorCode,
     message: string,
-    details: { transactionHash?: string; expectedTransactionHash?: string; retryable?: boolean } = {},
+    details: {
+      transactionHash?: string;
+      expectedTransactionHash?: string;
+      retryable?: boolean;
+      feePreflight?: FeePreflightRejected;
+    } = {},
   ) {
     super(message);
     this.name = "EvidenceError";
@@ -147,12 +164,14 @@ export class EvidenceError extends Error {
     this.transactionHash = details.transactionHash;
     this.expectedTransactionHash = details.expectedTransactionHash;
     this.retryable = details.retryable ?? false;
+    this.feePreflight = details.feePreflight;
   }
 }
 
 /** The parts of a generated `AssembledTransaction` the helpers use. */
 export interface AssembledLike<T> {
   built?: Transaction;
+  simulation?: unknown;
   readonly isReadCall: boolean;
   needsNonInvokerSigningBy(): string[];
   options: {
@@ -210,6 +229,14 @@ export async function submitWithEvidence<T>(
 ): Promise<TransactionEvidence<T>> {
   const network = resolveEvidenceNetwork(options?.networkPassphrase);
   const { timeoutMs, pollIntervalMs } = resolveTiming(options);
+  try {
+    resolveFeeCeiling(options.networkPassphrase, options.feeCeiling);
+  } catch (error) {
+    throw new EvidenceError(
+      "invalid_configuration",
+      error instanceof Error ? error.message : "invalid feeCeiling configuration",
+    );
+  }
   if (typeof options.rpc?.sendTransaction !== "function" || typeof options.rpc?.getTransaction !== "function") {
     throw new EvidenceError("invalid_configuration", "rpc must provide sendTransaction and getTransaction");
   }
@@ -241,6 +268,31 @@ export async function submitWithEvidence<T>(
   }
 
   const built = assembled.built;
+  let feePreflight;
+  try {
+    feePreflight = preflightTransactionFee(assembled, {
+      networkPassphrase: options.networkPassphrase,
+      feeCeiling: options.feeCeiling,
+    });
+  } catch (error) {
+    throw new EvidenceError(
+      "invalid_configuration",
+      error instanceof Error ? error.message : "invalid simulated transaction fees",
+    );
+  }
+  if (!feePreflight.allowed) {
+    const summary = feePreflight.violations
+      .map(
+        (violation) =>
+          `${violation.component} fee ${violation.actualStroops} stroops exceeds ceiling ${violation.ceilingStroops} stroops`,
+      )
+      .join("; ");
+    throw new EvidenceError(
+      "fee_ceiling_exceeded",
+      `${method} rejected before signing: ${summary}`,
+      { feePreflight },
+    );
+  }
   const expectedHash = Buffer.from(built.hash()).toString("hex");
   let signed: { signedTxXdr: string; error?: unknown };
   try {

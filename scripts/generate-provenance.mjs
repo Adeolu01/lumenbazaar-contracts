@@ -7,6 +7,7 @@ import {
   buildCycloneDxSbom,
   buildProvenance,
   isWorkspacePackage,
+  readBuilderImage,
   readLockfile,
   readToolchain,
   sha256Hex,
@@ -21,6 +22,10 @@ const sourceCommit = argumentValue("--source-commit") ?? process.env.GITHUB_SHA 
 
 const lockfile = readLockfile(repoRoot);
 const toolchain = readToolchain(repoRoot);
+const builderImage = readBuilderImage(repoRoot, {
+  imageRef: argumentValue("--builder-image"),
+  imageDigest: argumentValue("--builder-image-digest"),
+});
 const packages = lockfile.packages;
 const workspaceCrates = packages.filter(isWorkspacePackage).map((entry) => entry.name);
 
@@ -35,6 +40,7 @@ const artifacts = readdirSync(wasmDir)
       sizeBytes: bytes.length,
       sourceCommit,
       lockfileSha256: lockfile.sha256,
+      builderImageDigest: builderImage.imageDigest,
       toolchain: { rust: toolchain.rust, wasmTarget: toolchain.wasmTarget, sorobanSdk: toolchain.sorobanSdk },
     };
   });
@@ -48,6 +54,7 @@ const provenance = buildProvenance({
   sourceCommit,
   lockfile: { path: lockfile.path, sha256: lockfile.sha256 },
   toolchain,
+  builderImage,
   workspaceCrates,
   artifacts,
 });
@@ -57,6 +64,7 @@ const sbom = buildCycloneDxSbom({
   sourceCommit,
   lockfile: { path: lockfile.path, sha256: lockfile.sha256 },
   toolchain,
+  builderImage,
 });
 
 mkdirSync(outDir, { recursive: true });

@@ -1,18 +1,28 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  BUILDER_DOCKERFILE_PATH,
+  BUILDER_IMAGE_DIGEST_FIELD,
   buildCycloneDxSbom,
   buildProvenance,
   cargoPurl,
   isWorkspacePackage,
+  parseBuilderDockerfile,
   parseCargoLock,
+  parseImmutableImageRef,
+  readBuilderImage,
   readLockfile,
   readToolchain,
   sha256Hex,
+  validateImageDigest,
   verifyProvenance,
 } from "./provenance.mjs";
+import { verifyReleaseSignature } from "./release-signature.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -45,6 +55,17 @@ const TOOLCHAIN = {
   contractVersion: "0.3.0",
 };
 
+const BASE_DIGEST = `sha256:${"d".repeat(64)}`;
+const BUILDER_DIGEST = `sha256:${"e".repeat(64)}`;
+const BUILDER_IMAGE = {
+  dockerfile: BUILDER_DOCKERFILE_PATH,
+  dockerfileSha256: "1".repeat(64),
+  baseImageRef: `node:22.12.0-bookworm@${BASE_DIGEST}`,
+  baseImageDigest: BASE_DIGEST,
+  imageRef: `ghcr.io/lumenroute/lumenbazaar-repro@${BUILDER_DIGEST}`,
+  imageDigest: BUILDER_DIGEST,
+};
+
 function consistentFixture() {
   const packages = parseCargoLock(LOCK);
   const lockfile = { path: "Cargo.lock", sha256: sha256Hex(LOCK) };
@@ -55,6 +76,7 @@ function consistentFixture() {
     sizeBytes: 1234,
     sourceCommit: "b".repeat(40),
     lockfileSha256: lockfile.sha256,
+    builderImageDigest: BUILDER_IMAGE.imageDigest,
     toolchain: { rust: TOOLCHAIN.rust, wasmTarget: TOOLCHAIN.wasmTarget, sorobanSdk: TOOLCHAIN.sorobanSdk },
   };
   const provenance = buildProvenance({
@@ -62,6 +84,7 @@ function consistentFixture() {
     sourceCommit: artifact.sourceCommit,
     lockfile,
     toolchain: TOOLCHAIN,
+    builderImage: BUILDER_IMAGE,
     workspaceCrates: ["demo-workspace"],
     artifacts: [artifact],
   });
@@ -71,6 +94,7 @@ function consistentFixture() {
     sourceCommit: artifact.sourceCommit,
     lockfile,
     toolchain: TOOLCHAIN,
+    builderImage: BUILDER_IMAGE,
   });
   return { packages, lockfile, provenance, sbom, artifact };
 }
@@ -83,6 +107,7 @@ function verify(overrides) {
     packages: fixture.packages,
     lockfileSha256: fixture.lockfile.sha256,
     toolchain: TOOLCHAIN,
+    builderImage: BUILDER_IMAGE,
     artifacts: [fixture.artifact],
     expectedWasmFiles: ["upto_session"],
     ...overrides,
@@ -100,7 +125,7 @@ test("parseCargoLock reads registry and workspace packages with dependencies", (
   assert.equal(isWorkspacePackage(packages.find((entry) => entry.name === "demo-workspace")), true);
 });
 
-test("buildCycloneDxSbom marks workspace crates and records checksums", () => {
+test("buildCycloneDxSbom marks workspace crates and records checksums and builder digest", () => {
   const { sbom } = consistentFixture();
   assert.equal(sbom.bomFormat, "CycloneDX");
   const workspace = sbom.components.find((component) => component.purl === cargoPurl("demo-workspace", "0.1.0"));
@@ -109,10 +134,156 @@ test("buildCycloneDxSbom marks workspace crates and records checksums", () => {
   assert.deepEqual(serde.hashes, [
     { alg: "SHA-256", content: "5a15f179cd60c4584b8a8c596927aadc462e27f2ca70c04e0071964a73ba7a75" },
   ]);
+  assert.ok(
+    sbom.metadata.properties.some(
+      (property) =>
+        property.name === "lumenbazaar:builderImageDigest" &&
+        property.value === BUILDER_IMAGE.imageDigest,
+    ),
+  );
 });
 
 test("verifyProvenance accepts a consistent bundle", () => {
   assert.deepEqual(verify({}), []);
+});
+
+test("mutable image tags alone are rejected by parser and Dockerfile check", () => {
+  for (const mutableRef of [
+    "node:22.12.0-bookworm",
+    "lumenbazaar-repro:latest",
+    "ghcr.io/lumenroute/builder:v1.0.0",
+    "ubuntu",
+    "node@sha256:short",
+    `node@sha256:${"G".repeat(64)}`,
+  ]) {
+    assert.throws(() => parseImmutableImageRef(mutableRef), /Mutable or untagged/);
+    assert.throws(() => parseBuilderDockerfile(`FROM ${mutableRef}\nRUN true\n`), /Mutable or untagged/);
+  }
+  assert.throws(() => validateImageDigest("node:22.12.0-bookworm"), /mutable image tags alone are rejected/i);
+});
+
+test("verifyProvenance fails closed when provenance uses a mutable tag or missing image digest", () => {
+  const fixture = consistentFixture();
+  const missingBuilder = { ...fixture.provenance, builderImage: undefined };
+  assert.ok(
+    verify({ provenance: missingBuilder }).some((failure) => failure.includes(BUILDER_IMAGE_DIGEST_FIELD)),
+  );
+
+  const mutableTagProvenance = {
+    ...fixture.provenance,
+    builderImage: {
+      ...fixture.provenance.builderImage,
+      imageRef: "ghcr.io/lumenroute/lumenbazaar-repro:v1.0.0",
+      imageDigest: "v1.0.0",
+    },
+  };
+  const mutableFailures = verify({ provenance: mutableTagProvenance });
+  assert.ok(mutableFailures.some((failure) => failure.includes(BUILDER_IMAGE_DIGEST_FIELD)));
+  assert.ok(mutableFailures.some((failure) => failure.includes("mutable image tags alone are rejected")));
+});
+
+test("verifyProvenance fails closed on builder image digest drift or artifact mismatch", () => {
+  const fixture = consistentFixture();
+  const wrongExpected = {
+    ...BUILDER_IMAGE,
+    imageDigest: `sha256:${"9".repeat(64)}`,
+    imageRef: `ghcr.io/lumenroute/lumenbazaar-repro@sha256:${"9".repeat(64)}`,
+  };
+  assert.ok(
+    verify({ builderImage: wrongExpected }).some((failure) => failure.includes(BUILDER_IMAGE_DIGEST_FIELD)),
+  );
+
+  const driftedArtifact = {
+    ...fixture.provenance,
+    artifacts: [{ ...fixture.provenance.artifacts[0], builderImageDigest: `sha256:${"0".repeat(64)}` }],
+  };
+  assert.ok(
+    verify({ provenance: driftedArtifact }).some((failure) => failure.includes(BUILDER_IMAGE_DIGEST_FIELD)),
+  );
+
+  const driftedSbom = {
+    ...fixture.sbom,
+    metadata: {
+      ...fixture.sbom.metadata,
+      properties: fixture.sbom.metadata.properties.map((property) =>
+        property.name === "lumenbazaar:builderImageDigest"
+          ? { ...property, value: `sha256:${"0".repeat(64)}` }
+          : property,
+      ),
+    },
+  };
+  assert.ok(
+    verify({ sbom: driftedSbom }).some((failure) => failure.includes("SBOM metadata")),
+  );
+});
+
+test("signed provenance cryptographically binds builderImage.imageDigest", () => {
+  const fixture = consistentFixture();
+  const tempDir = mkdtempSync(join(tmpdir(), "lumenbazaar-signed-prov-"));
+  try {
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const provenancePath = join(tempDir, "build-provenance.json");
+    const signaturePath = join(tempDir, "build-provenance.json.sig.json");
+    const signersPath = join(tempDir, "release-signers.json");
+
+    const bytes = Buffer.from(`${JSON.stringify(fixture.provenance, null, 2)}\n`, "utf8");
+    writeFileSync(provenancePath, bytes);
+    writeFileSync(
+      signersPath,
+      JSON.stringify({
+        signers: [
+          {
+            keyId: "synthetic-test-key",
+            identity: "synthetic-release-test",
+            algorithm: "ed25519",
+            revoked: false,
+            validFrom: "2025-01-01T00:00:00Z",
+            expiresAt: "2030-01-01T00:00:00Z",
+            publicKeyPem: publicKey.export({ type: "spki", format: "pem" }).toString(),
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      signaturePath,
+      JSON.stringify({
+        keyId: "synthetic-test-key",
+        algorithm: "ed25519",
+        artifactSha256: createHash("sha256").update(bytes).digest("hex"),
+        signature: sign(null, bytes, privateKey).toString("base64"),
+      }),
+    );
+
+    const verified = verifyReleaseSignature({
+      artifactPath: provenancePath,
+      signaturePath,
+      signersPath,
+      at: "2026-06-01T00:00:00Z",
+    });
+    assert.equal(verified.keyId, "synthetic-test-key");
+
+    const tampered = {
+      ...fixture.provenance,
+      builderImage: {
+        ...fixture.provenance.builderImage,
+        imageDigest: `sha256:${"f".repeat(64)}`,
+        imageRef: `ghcr.io/lumenroute/lumenbazaar-repro@sha256:${"f".repeat(64)}`,
+      },
+    };
+    writeFileSync(provenancePath, `${JSON.stringify(tampered, null, 2)}\n`, "utf8");
+    assert.throws(
+      () =>
+        verifyReleaseSignature({
+          artifactPath: provenancePath,
+          signaturePath,
+          signersPath,
+          at: "2026-06-01T00:00:00Z",
+        }),
+      /checksum does not match/,
+    );
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
 });
 
 test("verifyProvenance fails closed on a lockfile mismatch", () => {
@@ -138,7 +309,7 @@ test("verifyProvenance fails closed when the SBOM drops a transitive crate", () 
   assert.ok(failures.some((failure) => failure.includes("pkg:cargo/serde")));
 });
 
-test("repository lockfile and toolchain parse from pinned files", () => {
+test("repository lockfile, toolchain, and Dockerfile.reproducible builder image parse from pinned files", () => {
   const lockfile = readLockfile(repoRoot);
   assert.ok(lockfile.packages.length > 100);
   assert.ok(lockfile.packages.some((entry) => entry.name === "upto-session" && isWorkspacePackage(entry)));
@@ -148,4 +319,10 @@ test("repository lockfile and toolchain parse from pinned files", () => {
   assert.equal(toolchain.wasmTarget, "wasm32v1-none");
   assert.equal(toolchain.sorobanSdk, "28.0.0");
   assert.equal(toolchain.contractVersion, "0.3.0");
+  const builderImage = readBuilderImage(repoRoot);
+  assert.equal(builderImage.dockerfile, BUILDER_DOCKERFILE_PATH);
+  assert.match(builderImage.dockerfileSha256, /^[0-9a-f]{64}$/);
+  assert.match(builderImage.baseImageDigest, /^sha256:[0-9a-f]{64}$/);
+  assert.match(builderImage.imageDigest, /^sha256:[0-9a-f]{64}$/);
+  assert.ok(builderImage.imageRef.includes(`@${builderImage.imageDigest}`));
 });

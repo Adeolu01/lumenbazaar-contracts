@@ -9,10 +9,10 @@ export function transactionHashHex(transaction) {
 }
 
 /** Builds an unsigned synthetic transaction for `networkPassphrase`. */
-export function syntheticTransaction(sdk, networkPassphrase, sequence = "100") {
+export function syntheticTransaction(sdk, networkPassphrase, sequence = "100", fee = "100") {
   const source = sdk.StrKey.encodeEd25519PublicKey(Buffer.alloc(32, SOURCE_ACCOUNT_BYTE));
   return new sdk.TransactionBuilder(new sdk.Account(source, sequence), {
-    fee: "100",
+    fee: String(fee),
     networkPassphrase,
   })
     .addOperation(sdk.Operation.bumpSequence({ bumpTo: String(BigInt(sequence) + 10n) }))
