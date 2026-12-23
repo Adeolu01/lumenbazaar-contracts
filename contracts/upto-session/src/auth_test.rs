@@ -263,9 +263,9 @@ fn production_escrow_funds_and_settles_with_exact_authorization_trees() {
     let client = UptoSessionContractClient::new(&env, &contract_id);
     let asset = create_test_asset(&env, &identities.buyer, 500);
     let resource_hash = BytesN::from_array(&env, &[41; 32]);
-    let idempotency_key = BytesN::from_array(&env, &[44; 32]);
+    let _idempotency_key = BytesN::from_array(&env, &[44; 32]);
     let usage_hash = BytesN::from_array(&env, &[42; 32]);
-    let idempotency_key = BytesN::from_array(&env, &[43; 32]);
+    let _idempotency_key = BytesN::from_array(&env, &[43; 32]);
     let asset_policies = soroban_sdk::vec![
         &env,
         AssetPolicy {
@@ -1266,4 +1266,873 @@ fn mismatched_expected_trees_are_not_normalized_away() {
         std::vec![(h.buyer.clone(), wrong_function.expected(&h.env))],
         "a different function must be detected"
     );
+}
+
+// ---------------------------------------------------------------------------
+// Authorization footprint resource budget measurements (#323)
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum AuthPath {
+    Account,
+    Contract,
+}
+
+impl AuthPath {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Account => "account",
+            Self::Contract => "contract",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct AuthFootprintRow {
+    operation: &'static str,
+    category: &'static str,
+    auth_path: &'static str,
+    entry_count: usize,
+    invocation_count: usize,
+    max_depth: usize,
+    encoded_bytes: usize,
+    shape: std::string::String,
+}
+
+impl AuthFootprintRow {
+    fn to_json_line(&self) -> std::string::String {
+        serde_json::to_string(&serde_json::json!({
+            "operation": self.operation,
+            "category": self.category,
+            "auth_path": self.auth_path,
+            "entry_count": self.entry_count,
+            "invocation_count": self.invocation_count,
+            "max_depth": self.max_depth,
+            "encoded_bytes": self.encoded_bytes,
+            "shape": self.shape,
+        }))
+        .expect("AuthFootprintRow must serialize to JSON")
+    }
+}
+
+// Synthetic, unfunded testnet-only Stellar account addresses for account-auth baselines.
+const SYNTHETIC_ACCOUNT_ADMIN: &str = "GAIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCF6M";
+const SYNTHETIC_ACCOUNT_PENDING_ADMIN: &str =
+    "GARCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCEIRCFRVX";
+const SYNTHETIC_ACCOUNT_BUYER: &str = "GDXHHJMAV5EAOR7G2LX2WBZK7XSRJ2QW57CX2ZUGWMIF3ATWGUD2ELXL";
+const SYNTHETIC_ACCOUNT_SELLER: &str = "GAOTO2TI4O5WKJPKUI4ZCD3G6BDKAIGI5YD7JB4TUFIVQJY2X35TRPF7";
+const SYNTHETIC_ACCOUNT_ATTACKER: &str =
+    "GAZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTGMZTHCM6";
+const SYNTHETIC_ACCOUNT_RECIPIENT: &str =
+    "GC5SXLNAM3C4NMGK2PXK4R34B5GNZ47FYQ24ZIBFDFOCU6D4KBN4POAE";
+
+impl Harness {
+    fn uninitialized_for_path() -> Self {
+        Self::uninitialized()
+    }
+
+    fn initialized_for_path() -> Self {
+        Self::initialized()
+    }
+}
+
+fn map_sc_val_for_auth_path(
+    env: &Env,
+    h: &Harness,
+    auth_path: AuthPath,
+    sc_val: soroban_sdk::xdr::ScVal,
+) -> soroban_sdk::xdr::ScVal {
+    use soroban_sdk::xdr::{ScMap, ScMapEntry, ScVal};
+    if auth_path == AuthPath::Contract {
+        return sc_val;
+    }
+    match sc_val {
+        ScVal::Address(ref addr) => {
+            ScVal::Address(map_sc_address_for_account_path(env, h, addr))
+        }
+        ScVal::Vec(Some(vec)) => {
+            let mapped: std::vec::Vec<ScVal> = vec
+                .iter()
+                .cloned()
+                .map(|item| map_sc_val_for_auth_path(env, h, auth_path, item))
+                .collect();
+            ScVal::Vec(Some(mapped.try_into().expect("mapped vec")))
+        }
+        ScVal::Map(Some(map)) => {
+            let mapped: std::vec::Vec<ScMapEntry> = map
+                .iter()
+                .cloned()
+                .map(|entry| ScMapEntry {
+                    key: map_sc_val_for_auth_path(env, h, auth_path, entry.key),
+                    val: map_sc_val_for_auth_path(env, h, auth_path, entry.val),
+                })
+                .collect();
+            ScVal::Map(Some(ScMap(mapped.try_into().expect("mapped map"))))
+        }
+        other => other,
+    }
+}
+
+fn map_sc_address_for_account_path(
+    env: &Env,
+    h: &Harness,
+    sc_addr: &soroban_sdk::xdr::ScAddress,
+) -> soroban_sdk::xdr::ScAddress {
+    let pairs = [
+        (&h.admin, SYNTHETIC_ACCOUNT_ADMIN),
+        (&h.pending_admin, SYNTHETIC_ACCOUNT_PENDING_ADMIN),
+        (&h.buyer, SYNTHETIC_ACCOUNT_BUYER),
+        (&h.seller, SYNTHETIC_ACCOUNT_SELLER),
+        (&h.attacker, SYNTHETIC_ACCOUNT_ATTACKER),
+        (&h.recipient, SYNTHETIC_ACCOUNT_RECIPIENT),
+    ];
+    for (role_addr, account_str) in pairs {
+        if &address_to_sc_address(env, role_addr) == sc_addr {
+            let acct = Address::from_str(env, account_str);
+            return address_to_sc_address(env, &acct);
+        }
+    }
+    sc_addr.clone()
+}
+
+fn address_to_sc_address(env: &Env, address: &Address) -> soroban_sdk::xdr::ScAddress {
+    let val: Val = address.into_val(env);
+    let sc_val = soroban_sdk::xdr::ScVal::try_from_val(env, &val)
+        .expect("Address must convert to ScVal");
+    match sc_val {
+        soroban_sdk::xdr::ScVal::Address(sc_addr) => sc_addr,
+        other => panic!("expected ScVal::Address, got {other:?}"),
+    }
+}
+
+fn symbol_to_sc_symbol(env: &Env, sym: &Symbol) -> soroban_sdk::xdr::ScSymbol {
+    let val: Val = sym.into_val(env);
+    let sc_val = soroban_sdk::xdr::ScVal::try_from_val(env, &val)
+        .expect("Symbol must convert to ScVal");
+    match sc_val {
+        soroban_sdk::xdr::ScVal::Symbol(sc_sym) => sc_sym,
+        other => panic!("expected ScVal::Symbol, got {other:?}"),
+    }
+}
+
+fn to_xdr_invocation(
+    env: &Env,
+    h: &Harness,
+    auth_path: AuthPath,
+    invocation: &AuthorizedInvocation,
+) -> soroban_sdk::xdr::SorobanAuthorizedInvocation {
+    use soroban_sdk::xdr::{
+        InvokeContractArgs, ScVal, SorobanAuthorizedFunction, SorobanAuthorizedInvocation,
+    };
+    let function = match &invocation.function {
+        AuthorizedFunction::Contract((contract, fn_name, args)) => {
+            let xdr_args: std::vec::Vec<ScVal> = args
+                .iter()
+                .map(|arg| {
+                    let raw = ScVal::try_from_val(env, &arg).expect("arg must convert to ScVal");
+                    map_sc_val_for_auth_path(env, h, auth_path, raw)
+                })
+                .collect();
+            SorobanAuthorizedFunction::ContractFn(InvokeContractArgs {
+                contract_address: address_to_sc_address(env, contract),
+                function_name: symbol_to_sc_symbol(env, fn_name),
+                args: xdr_args.try_into().expect("args VecM"),
+            })
+        }
+        AuthorizedFunction::CreateContractHostFn(_)
+        | AuthorizedFunction::CreateContractV2HostFn(_) => {
+            panic!("unexpected contract creation authorization in upto-session")
+        }
+    };
+    let sub_invocations: std::vec::Vec<SorobanAuthorizedInvocation> = invocation
+        .sub_invocations
+        .iter()
+        .map(|sub| to_xdr_invocation(env, h, auth_path, sub))
+        .collect();
+    SorobanAuthorizedInvocation {
+        function,
+        sub_invocations: sub_invocations.try_into().expect("sub_invocations VecM"),
+    }
+}
+
+fn synthetic_account_cosigner_signature() -> soroban_sdk::xdr::ScVal {
+    use soroban_sdk::xdr::{ScBytes, ScMap, ScMapEntry, ScSymbol, ScVal};
+    let pubkey = ScMapEntry {
+        key: ScVal::Symbol(ScSymbol("public_key".try_into().expect("symbol"))),
+        val: ScVal::Bytes(ScBytes(std::vec![0x11_u8; 32].try_into().expect("bytes"))),
+    };
+    let sig = ScMapEntry {
+        key: ScVal::Symbol(ScSymbol("signature".try_into().expect("symbol"))),
+        val: ScVal::Bytes(ScBytes(std::vec![0x22_u8; 64].try_into().expect("bytes"))),
+    };
+    let entry = ScVal::Map(Some(ScMap(std::vec![pubkey, sig].try_into().expect("map"))));
+    ScVal::Vec(Some(std::vec![entry].try_into().expect("vec")))
+}
+
+fn synthetic_contract_signature() -> soroban_sdk::xdr::ScVal {
+    use soroban_sdk::xdr::{ScBytes, ScVal};
+    ScVal::Vec(Some(
+        std::vec![ScVal::Bytes(ScBytes(
+            std::vec![0x33_u8; 64].try_into().expect("bytes")
+        ))]
+        .try_into()
+        .expect("vec"),
+    ))
+}
+
+fn count_invocation_nodes(invocation: &AuthorizedInvocation) -> usize {
+    1 + invocation
+        .sub_invocations
+        .iter()
+        .map(count_invocation_nodes)
+        .sum::<usize>()
+}
+
+fn invocation_depth(invocation: &AuthorizedInvocation) -> usize {
+    1 + invocation
+        .sub_invocations
+        .iter()
+        .map(invocation_depth)
+        .max()
+        .unwrap_or(0)
+}
+
+fn format_invocation_shape(
+    env: &Env,
+    h: &Harness,
+    invocation: &AuthorizedInvocation,
+) -> std::string::String {
+    match &invocation.function {
+        AuthorizedFunction::Contract((contract, fn_name, args)) => {
+            let contract_label = if contract == &h.id {
+                "upto-session"
+            } else if contract == &h.asset {
+                "asset"
+            } else {
+                "external-contract"
+            };
+            let fn_str = symbol_to_sc_symbol(env, fn_name).to_utf8_string_lossy();
+            let base = std::format!("{contract_label}.{fn_str}({})", args.len());
+            if invocation.sub_invocations.is_empty() {
+                base
+            } else {
+                let subs: std::vec::Vec<std::string::String> = invocation
+                    .sub_invocations
+                    .iter()
+                    .map(|sub| format_invocation_shape(env, h, sub))
+                    .collect();
+                std::format!("{base}->[{}]", subs.join(","))
+            }
+        }
+        AuthorizedFunction::CreateContractHostFn(_)
+        | AuthorizedFunction::CreateContractV2HostFn(_) => {
+            std::string::String::from("create_contract")
+        }
+    }
+}
+
+fn measure_auth_footprint(
+    h: &Harness,
+    operation: &'static str,
+    category: &'static str,
+    auth_path: AuthPath,
+) -> AuthFootprintRow {
+    use soroban_sdk::xdr::{
+        Limits, SorobanAddressCredentials, SorobanAuthorizationEntry, SorobanCredentials, WriteXdr,
+    };
+
+    let recorded = h.env.auths();
+    let entry_count = recorded.len();
+    let invocation_count = recorded
+        .iter()
+        .map(|(_, inv)| count_invocation_nodes(inv))
+        .sum();
+    let max_depth = recorded
+        .iter()
+        .map(|(_, inv)| invocation_depth(inv))
+        .max()
+        .unwrap_or(0);
+
+    let mut encoded_bytes = 0usize;
+    let mut shapes = std::vec::Vec::with_capacity(recorded.len());
+
+    for (index, (signer, inv)) in recorded.iter().enumerate() {
+        let credentials = match auth_path {
+            AuthPath::Account if index == 0 => SorobanCredentials::SourceAccount,
+            AuthPath::Account => SorobanCredentials::Address(SorobanAddressCredentials {
+                address: map_sc_address_for_account_path(
+                    &h.env,
+                    h,
+                    &address_to_sc_address(&h.env, signer),
+                ),
+                nonce: 1,
+                signature_expiration_ledger: 1_000,
+                signature: synthetic_account_cosigner_signature(),
+            }),
+            AuthPath::Contract => SorobanCredentials::Address(SorobanAddressCredentials {
+                address: address_to_sc_address(&h.env, signer),
+                nonce: 1,
+                signature_expiration_ledger: 1_000,
+                signature: synthetic_contract_signature(),
+            }),
+        };
+        let entry = SorobanAuthorizationEntry {
+            credentials,
+            root_invocation: to_xdr_invocation(&h.env, h, auth_path, inv),
+        };
+        encoded_bytes += entry
+            .to_xdr(Limits::none())
+            .expect("SorobanAuthorizationEntry must encode to XDR")
+            .len();
+
+        let cred_label = match auth_path {
+            AuthPath::Account if index == 0 => "source_account",
+            AuthPath::Account => "account_address",
+            AuthPath::Contract => "contract_address",
+        };
+        shapes.push(std::format!(
+            "{cred_label}:{}",
+            format_invocation_shape(&h.env, h, inv)
+        ));
+    }
+
+    AuthFootprintRow {
+        operation,
+        category,
+        auth_path: auth_path.as_str(),
+        entry_count,
+        invocation_count,
+        max_depth,
+        encoded_bytes,
+        shape: std::format!("[{}]", shapes.join(",")),
+    }
+}
+
+fn category_for_mutation(method: &'static str) -> &'static str {
+    match method {
+        "create_session" => "create",
+        "settle" => "settle",
+        "cancel" => "cancel",
+        "recover_expired" | "recover_expired_batch" | "recover_surplus" => "recover",
+        "reject" | "reduce_session_cap" | "extend_session_expiry" | "extend_ttl" => "lifecycle",
+        _ => "administration",
+    }
+}
+
+fn measure_all_mutations_for_path(auth_path: AuthPath) -> std::vec::Vec<AuthFootprintRow> {
+    let mut rows = std::vec::Vec::with_capacity(UPTO_MUTATIONS.len());
+
+    // initialize
+    {
+        let h = Harness::uninitialized_for_path();
+        let case = h.case(
+            "initialize",
+            &["admin"],
+            h.args((h.admin.clone(), h.policies())),
+        );
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "initialize",
+            category_for_mutation("initialize"),
+            auth_path,
+        ));
+    }
+
+    // propose_admin
+    {
+        let h = Harness::initialized_for_path();
+        let case = h.case(
+            "propose_admin",
+            &["admin"],
+            h.args((h.pending_admin.clone(), 100_u32)),
+        );
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "propose_admin",
+            category_for_mutation("propose_admin"),
+            auth_path,
+        ));
+    }
+
+    // accept_admin
+    {
+        let h = Harness::initialized_for_path();
+        h.run_authorized(&h.case(
+            "propose_admin",
+            &["admin"],
+            h.args((h.pending_admin.clone(), 100_u32)),
+        ));
+        let case = h.case("accept_admin", &["pending_admin"], h.no_args());
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "accept_admin",
+            category_for_mutation("accept_admin"),
+            auth_path,
+        ));
+    }
+
+    // cancel_admin_rotation
+    {
+        let h = Harness::initialized_for_path();
+        h.run_authorized(&h.case(
+            "propose_admin",
+            &["admin"],
+            h.args((h.pending_admin.clone(), 100_u32)),
+        ));
+        let case = h.case("cancel_admin_rotation", &["admin"], h.no_args());
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "cancel_admin_rotation",
+            category_for_mutation("cancel_admin_rotation"),
+            auth_path,
+        ));
+    }
+
+    // pause_creation
+    {
+        let h = Harness::initialized_for_path();
+        let case = h.case("pause_creation", &["admin"], h.no_args());
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "pause_creation",
+            category_for_mutation("pause_creation"),
+            auth_path,
+        ));
+    }
+
+    // resume_creation
+    {
+        let h = Harness::initialized_for_path();
+        h.run_authorized(&h.case("pause_creation", &["admin"], h.no_args()));
+        let case = h.case("resume_creation", &["admin"], h.no_args());
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "resume_creation",
+            category_for_mutation("resume_creation"),
+            auth_path,
+        ));
+    }
+
+    // activate_asset
+    {
+        let h = Harness::initialized_for_path();
+        let second_asset = h.new_asset();
+        let case = h.case(
+            "activate_asset",
+            &["admin"],
+            h.args((h.policy_for(&second_asset),)),
+        );
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "activate_asset",
+            category_for_mutation("activate_asset"),
+            auth_path,
+        ));
+    }
+
+    // deprecate_asset
+    {
+        let h = Harness::initialized_for_path();
+        let reason = BytesN::from_array(&h.env, &[7; 32]);
+        let case = h.case(
+            "deprecate_asset",
+            &["admin"],
+            h.args((h.asset.clone(), reason)),
+        );
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "deprecate_asset",
+            category_for_mutation("deprecate_asset"),
+            auth_path,
+        ));
+    }
+
+    // remove_asset
+    {
+        let h = Harness::initialized_for_path();
+        let reason = BytesN::from_array(&h.env, &[7; 32]);
+        h.run_authorized(&h.case(
+            "deprecate_asset",
+            &["admin"],
+            h.args((h.asset.clone(), reason.clone())),
+        ));
+        let case = h.case("remove_asset", &["admin"], h.args((h.asset.clone(), reason)));
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "remove_asset",
+            category_for_mutation("remove_asset"),
+            auth_path,
+        ));
+    }
+
+    // set_asset_max_session_amount
+    {
+        let h = Harness::initialized_for_path();
+        let case = h.case(
+            "set_asset_max_session_amount",
+            &["admin"],
+            h.args((h.asset.clone(), 400_i128)),
+        );
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "set_asset_max_session_amount",
+            category_for_mutation("set_asset_max_session_amount"),
+            auth_path,
+        ));
+    }
+
+    // exposure ceiling setters
+    for method in [
+        "set_asset_exposure_ceiling",
+        "set_buyer_exposure_ceiling",
+        "set_seller_exposure_ceiling",
+    ] {
+        let h = Harness::initialized_for_path();
+        let case = h.case(method, &["admin"], h.args((h.asset.clone(), 5_000_i128)));
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            method,
+            category_for_mutation(method),
+            auth_path,
+        ));
+    }
+
+    // open session limit setters
+    for method in ["set_max_buyer_open_sessions", "set_max_seller_open_sessions"] {
+        let h = Harness::initialized_for_path();
+        let case = h.case(method, &["admin"], h.args((3_u32,)));
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            method,
+            category_for_mutation(method),
+            auth_path,
+        ));
+    }
+
+    // propose_asset_cap_increase
+    {
+        let h = Harness::initialized_for_path();
+        let case = h.case(
+            "propose_asset_cap_increase",
+            &["admin"],
+            h.args((h.asset.clone(), 1_000_i128, 200_u32, 300_u32)),
+        );
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "propose_asset_cap_increase",
+            category_for_mutation("propose_asset_cap_increase"),
+            auth_path,
+        ));
+    }
+
+    // accept_asset_cap_increase
+    {
+        let h = Harness::initialized_for_path();
+        h.run_authorized(&h.case(
+            "propose_asset_cap_increase",
+            &["admin"],
+            h.args((h.asset.clone(), 1_000_i128, 200_u32, 300_u32)),
+        ));
+        h.set_ledger(250);
+        let case = h.case(
+            "accept_asset_cap_increase",
+            &["admin"],
+            h.args((h.asset.clone(),)),
+        );
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "accept_asset_cap_increase",
+            category_for_mutation("accept_asset_cap_increase"),
+            auth_path,
+        ));
+    }
+
+    // cancel_asset_cap_increase
+    {
+        let h = Harness::initialized_for_path();
+        h.run_authorized(&h.case(
+            "propose_asset_cap_increase",
+            &["admin"],
+            h.args((h.asset.clone(), 1_000_i128, 200_u32, 300_u32)),
+        ));
+        let case = h.case(
+            "cancel_asset_cap_increase",
+            &["admin"],
+            h.args((h.asset.clone(),)),
+        );
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "cancel_asset_cap_increase",
+            category_for_mutation("cancel_asset_cap_increase"),
+            auth_path,
+        ));
+    }
+
+    // recover_surplus
+    {
+        let h = Harness::initialized_for_path();
+        h.mint(&h.id, 50);
+        let case = h.case(
+            "recover_surplus",
+            &["admin"],
+            h.args((h.asset.clone(), h.recipient.clone(), 50_i128)),
+        );
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "recover_surplus",
+            category_for_mutation("recover_surplus"),
+            auth_path,
+        ));
+    }
+
+    // create_session
+    {
+        let h = Harness::initialized_for_path();
+        let key = BytesN::from_array(&h.env, &[210; 32]);
+        let case = h.create_session_case(&key);
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "create_session",
+            category_for_mutation("create_session"),
+            auth_path,
+        ));
+    }
+
+    // settle
+    {
+        let mut h = Harness::initialized_for_path();
+        let session_id = h.create_session();
+        let usage_hash = BytesN::from_array(&h.env, &[42; 32]);
+        let case = h.case(
+            "settle",
+            &["seller"],
+            h.args((session_id, 125_i128, usage_hash)),
+        );
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "settle",
+            category_for_mutation("settle"),
+            auth_path,
+        ));
+    }
+
+    // cancel
+    {
+        let mut h = Harness::initialized_for_path();
+        let session_id = h.create_session();
+        let case = h.case("cancel", &["buyer"], h.args((session_id,)));
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "cancel",
+            category_for_mutation("cancel"),
+            auth_path,
+        ));
+    }
+
+    // reduce_session_cap
+    {
+        let mut h = Harness::initialized_for_path();
+        let session_id = h.create_session();
+        let case = h.case(
+            "reduce_session_cap",
+            &["buyer"],
+            h.args((session_id, 100_i128)),
+        );
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "reduce_session_cap",
+            category_for_mutation("reduce_session_cap"),
+            auth_path,
+        ));
+    }
+
+    // reject
+    {
+        let mut h = Harness::initialized_for_path();
+        let session_id = h.create_session();
+        let case = h.case("reject", &["seller"], h.args((session_id,)));
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "reject",
+            category_for_mutation("reject"),
+            auth_path,
+        ));
+    }
+
+    // extend_session_expiry
+    {
+        let mut h = Harness::initialized_for_path();
+        let session_id = h.create_session();
+        let case = h.case(
+            "extend_session_expiry",
+            &["buyer", "seller"],
+            h.args((session_id, 80_u32)),
+        );
+        h.run_authorized(&case);
+        rows.push(measure_auth_footprint(
+            &h,
+            "extend_session_expiry",
+            category_for_mutation("extend_session_expiry"),
+            auth_path,
+        ));
+    }
+
+    // recover_expired
+    {
+        let mut h = Harness::initialized_for_path();
+        let session_id = h.create_session();
+        h.set_ledger(SESSION_EXPIRY + 10);
+        let case = h.case("recover_expired", &[], h.args((session_id,)));
+        h.must(case.method, &case.args, &[]);
+        rows.push(measure_auth_footprint(
+            &h,
+            "recover_expired",
+            category_for_mutation("recover_expired"),
+            auth_path,
+        ));
+    }
+
+    // recover_expired_batch
+    {
+        let mut h = Harness::initialized_for_path();
+        let session_id = h.create_session();
+        h.set_ledger(SESSION_EXPIRY + 10);
+        let ids = soroban_sdk::vec![&h.env, session_id];
+        let case = h.case("recover_expired_batch", &[], h.args((ids,)));
+        h.must(case.method, &case.args, &[]);
+        rows.push(measure_auth_footprint(
+            &h,
+            "recover_expired_batch",
+            category_for_mutation("recover_expired_batch"),
+            auth_path,
+        ));
+    }
+
+    // extend_ttl
+    {
+        let mut h = Harness::initialized_for_path();
+        let session_id = h.create_session();
+        let case = h.case("extend_ttl", &[], h.args((session_id,)));
+        h.must(case.method, &case.args, &[]);
+        rows.push(measure_auth_footprint(
+            &h,
+            "extend_ttl",
+            category_for_mutation("extend_ttl"),
+            auth_path,
+        ));
+    }
+
+    rows.sort_by(|left, right| {
+        left.operation
+            .cmp(right.operation)
+            .then_with(|| left.auth_path.cmp(right.auth_path))
+    });
+    rows
+}
+
+#[test]
+fn auth_footprint_account_paths() {
+    let rows = measure_all_mutations_for_path(AuthPath::Account);
+    assert_eq!(rows.len(), UPTO_MUTATIONS.len());
+    for row in &rows {
+        std::println!("AUTH_FOOTPRINT_JSON {}", row.to_json_line());
+    }
+}
+
+#[test]
+fn auth_footprint_contract_paths() {
+    let rows = measure_all_mutations_for_path(AuthPath::Contract);
+    assert_eq!(rows.len(), UPTO_MUTATIONS.len());
+    for row in &rows {
+        std::println!("AUTH_FOOTPRINT_JSON {}", row.to_json_line());
+    }
+}
+
+#[test]
+fn auth_footprint_is_deterministic_and_separates_account_from_contract_paths() {
+    let account_first = measure_all_mutations_for_path(AuthPath::Account);
+    let account_second = measure_all_mutations_for_path(AuthPath::Account);
+    assert_eq!(
+        account_first, account_second,
+        "account authorization footprint measurements must be deterministic"
+    );
+
+    let contract_first = measure_all_mutations_for_path(AuthPath::Contract);
+    let contract_second = measure_all_mutations_for_path(AuthPath::Contract);
+    assert_eq!(
+        contract_first, contract_second,
+        "contract authorization footprint measurements must be deterministic"
+    );
+
+    assert_eq!(account_first.len(), UPTO_MUTATIONS.len());
+    assert_eq!(contract_first.len(), UPTO_MUTATIONS.len());
+
+    for (acct, ctr) in account_first.iter().zip(contract_first.iter()) {
+        assert_eq!(acct.operation, ctr.operation);
+        assert_eq!(acct.category, ctr.category);
+        assert_eq!(acct.entry_count, ctr.entry_count);
+        assert_eq!(acct.invocation_count, ctr.invocation_count);
+        assert_eq!(acct.max_depth, ctr.max_depth);
+
+        if acct.entry_count == 0 {
+            assert_eq!(acct.encoded_bytes, 0);
+            assert_eq!(ctr.encoded_bytes, 0);
+            assert_eq!(acct.shape, "[]");
+            assert_eq!(ctr.shape, "[]");
+        } else {
+            assert!(
+                ctr.encoded_bytes > acct.encoded_bytes,
+                "{}: contract-auth ({}) must exceed source-account-auth ({}) bytes",
+                acct.operation,
+                ctr.encoded_bytes,
+                acct.encoded_bytes
+            );
+            assert_ne!(
+                acct.shape, ctr.shape,
+                "{}: account and contract shapes must be labeled distinctly",
+                acct.operation
+            );
+        }
+    }
+
+    let create_acct = account_first
+        .iter()
+        .find(|row| row.operation == "create_session")
+        .expect("create_session measured");
+    assert_eq!(create_acct.entry_count, 1);
+    assert_eq!(create_acct.invocation_count, 2);
+    assert_eq!(create_acct.max_depth, 2);
+    assert_eq!(
+        create_acct.shape,
+        "[source_account:upto-session.create_session(7)->[asset.transfer(3)]]"
+    );
+
+    let extend_acct = account_first
+        .iter()
+        .find(|row| row.operation == "extend_session_expiry")
+        .expect("extend_session_expiry measured");
+    assert_eq!(extend_acct.entry_count, 2);
+    assert_eq!(extend_acct.invocation_count, 2);
+    assert_eq!(extend_acct.max_depth, 1);
 }

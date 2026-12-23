@@ -325,6 +325,14 @@ fn rejects_invalid_or_expired_policy_windows() {
                 ],
                 allowed_resource_hashes: vec![&env, resource_hash.clone()],
                 seller_limits: vec![&env],
+                asset_limits: vec![
+                    &env,
+                    AssetSpendingLimit {
+                        asset: asset.clone(),
+                        max_amount_per_payment: 10,
+                        max_amount_per_day: 100,
+                    },
+                ],
                 resource_limits: vec![&env],
                 revision: 0,
             },
@@ -353,6 +361,14 @@ fn rejects_invalid_or_expired_policy_windows() {
                 ],
                 allowed_resource_hashes: vec![&env, resource_hash.clone()],
                 seller_limits: vec![&env],
+                asset_limits: vec![
+                    &env,
+                    AssetSpendingLimit {
+                        asset: asset.clone(),
+                        max_amount_per_payment: 10,
+                        max_amount_per_day: 100,
+                    },
+                ],
                 resource_limits: vec![&env],
                 revision: 0,
             },
@@ -381,6 +397,14 @@ fn rejects_invalid_or_expired_policy_windows() {
                 ],
                 allowed_resource_hashes: vec![&env, resource_hash.clone()],
                 seller_limits: vec![&env],
+                asset_limits: vec![
+                    &env,
+                    AssetSpendingLimit {
+                        asset: asset.clone(),
+                        max_amount_per_payment: 10,
+                        max_amount_per_day: 100,
+                    },
+                ],
                 resource_limits: vec![&env],
                 revision: 0,
             },
@@ -409,6 +433,14 @@ fn rejects_invalid_or_expired_policy_windows() {
                 ],
                 allowed_resource_hashes: vec![&env, resource_hash],
                 seller_limits: vec![&env],
+                asset_limits: vec![
+                    &env,
+                    AssetSpendingLimit {
+                        asset,
+                        max_amount_per_payment: 10,
+                        max_amount_per_day: 100,
+                    },
+                ],
                 resource_limits: vec![&env],
                 revision: 0,
             },
@@ -1148,6 +1180,14 @@ fn policy_configuration_digest_is_deterministic_domain_separated_and_sensitive_t
                 max_amount_per_day: 500,
             },
         ],
+        asset_limits: vec![
+            &env,
+            AssetSpendingLimit {
+                asset: asset.clone(),
+                max_amount_per_payment: 100,
+                max_amount_per_day: 1000,
+            },
+        ],
         resource_limits: vec![
             &env,
             ResourceSpendingLimit {
@@ -1779,6 +1819,14 @@ fn setup_integrated_wallet_and_escrow(
         ],
         allowed_resource_hashes: vec![env, resource_hash.clone()],
         seller_limits: vec![env],
+        asset_limits: vec![
+            env,
+            AssetSpendingLimit {
+                asset: asset.clone(),
+                max_amount_per_payment: 75,
+                max_amount_per_day: 100,
+            },
+        ],
         resource_limits: vec![env],
         revision: 0,
     };

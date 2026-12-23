@@ -1,0 +1,485 @@
+{
+  "schemaVersion": 1,
+  "reviewedBy": "release-tooling",
+  "reviewedAt": "2026-12-17",
+  "byteHeadroomPercent": 0,
+  "methodology": "Separate deterministic SorobanAuthorizationEntry XDR budgets for account (SourceAccount / account co-signer) and contract (SorobanCredentials::Address) paths. Entry counts, invocation counts, depth, and authorization shape are exact; encoded_bytes ceilings enforce strict release budgets.",
+  "operations": {
+    "accept_admin": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 68,
+        "shape": "[source_account:upto-session.accept_admin(0)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 200,
+        "shape": "[contract_address:upto-session.accept_admin(0)]"
+      }
+    },
+    "accept_asset_cap_increase": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 124,
+        "shape": "[source_account:upto-session.accept_asset_cap_increase(1)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 256,
+        "shape": "[contract_address:upto-session.accept_asset_cap_increase(1)]"
+      }
+    },
+    "activate_asset": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 332,
+        "shape": "[source_account:upto-session.activate_asset(1)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 464,
+        "shape": "[contract_address:upto-session.activate_asset(1)]"
+      }
+    },
+    "cancel": {
+      "category": "cancel",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 104,
+        "shape": "[source_account:upto-session.cancel(1)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 236,
+        "shape": "[contract_address:upto-session.cancel(1)]"
+      }
+    },
+    "cancel_admin_rotation": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 80,
+        "shape": "[source_account:upto-session.cancel_admin_rotation(0)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 212,
+        "shape": "[contract_address:upto-session.cancel_admin_rotation(0)]"
+      }
+    },
+    "cancel_asset_cap_increase": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 124,
+        "shape": "[source_account:upto-session.cancel_asset_cap_increase(1)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 256,
+        "shape": "[contract_address:upto-session.cancel_asset_cap_increase(1)]"
+      }
+    },
+    "create_session": {
+      "category": "create",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 2,
+        "max_depth": 2,
+        "encoded_bytes": 472,
+        "shape": "[source_account:upto-session.create_session(7)->[asset.transfer(3)]]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 2,
+        "max_depth": 2,
+        "encoded_bytes": 592,
+        "shape": "[contract_address:upto-session.create_session(7)->[asset.transfer(3)]]"
+      }
+    },
+    "deprecate_asset": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 152,
+        "shape": "[source_account:upto-session.deprecate_asset(2)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 284,
+        "shape": "[contract_address:upto-session.deprecate_asset(2)]"
+      }
+    },
+    "extend_session_expiry": {
+      "category": "lifecycle",
+      "account": {
+        "entry_count": 2,
+        "invocation_count": 2,
+        "max_depth": 1,
+        "encoded_bytes": 484,
+        "shape": "[source_account:upto-session.extend_session_expiry(2),account_address:upto-session.extend_session_expiry(2)]"
+      },
+      "contract": {
+        "entry_count": 2,
+        "invocation_count": 2,
+        "max_depth": 1,
+        "encoded_bytes": 520,
+        "shape": "[contract_address:upto-session.extend_session_expiry(2),contract_address:upto-session.extend_session_expiry(2)]"
+      }
+    },
+    "extend_ttl": {
+      "category": "lifecycle",
+      "account": {
+        "entry_count": 0,
+        "invocation_count": 0,
+        "max_depth": 0,
+        "encoded_bytes": 0,
+        "shape": "[]"
+      },
+      "contract": {
+        "entry_count": 0,
+        "invocation_count": 0,
+        "max_depth": 0,
+        "encoded_bytes": 0,
+        "shape": "[]"
+      }
+    },
+    "initialize": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 384,
+        "shape": "[source_account:upto-session.initialize(2)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 512,
+        "shape": "[contract_address:upto-session.initialize(2)]"
+      }
+    },
+    "pause_creation": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 72,
+        "shape": "[source_account:upto-session.pause_creation(0)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 204,
+        "shape": "[contract_address:upto-session.pause_creation(0)]"
+      }
+    },
+    "propose_admin": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 124,
+        "shape": "[source_account:upto-session.propose_admin(2)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 252,
+        "shape": "[contract_address:upto-session.propose_admin(2)]"
+      }
+    },
+    "propose_asset_cap_increase": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 160,
+        "shape": "[source_account:upto-session.propose_asset_cap_increase(4)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 292,
+        "shape": "[contract_address:upto-session.propose_asset_cap_increase(4)]"
+      }
+    },
+    "recover_expired": {
+      "category": "recover",
+      "account": {
+        "entry_count": 0,
+        "invocation_count": 0,
+        "max_depth": 0,
+        "encoded_bytes": 0,
+        "shape": "[]"
+      },
+      "contract": {
+        "entry_count": 0,
+        "invocation_count": 0,
+        "max_depth": 0,
+        "encoded_bytes": 0,
+        "shape": "[]"
+      }
+    },
+    "recover_expired_batch": {
+      "category": "recover",
+      "account": {
+        "entry_count": 0,
+        "invocation_count": 0,
+        "max_depth": 0,
+        "encoded_bytes": 0,
+        "shape": "[]"
+      },
+      "contract": {
+        "entry_count": 0,
+        "invocation_count": 0,
+        "max_depth": 0,
+        "encoded_bytes": 0,
+        "shape": "[]"
+      }
+    },
+    "recover_surplus": {
+      "category": "recover",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 176,
+        "shape": "[source_account:upto-session.recover_surplus(3)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 304,
+        "shape": "[contract_address:upto-session.recover_surplus(3)]"
+      }
+    },
+    "reduce_session_cap": {
+      "category": "lifecycle",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 136,
+        "shape": "[source_account:upto-session.reduce_session_cap(2)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 268,
+        "shape": "[contract_address:upto-session.reduce_session_cap(2)]"
+      }
+    },
+    "reject": {
+      "category": "lifecycle",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 104,
+        "shape": "[source_account:upto-session.reject(1)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 236,
+        "shape": "[contract_address:upto-session.reject(1)]"
+      }
+    },
+    "remove_asset": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 148,
+        "shape": "[source_account:upto-session.remove_asset(2)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 280,
+        "shape": "[contract_address:upto-session.remove_asset(2)]"
+      }
+    },
+    "resume_creation": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 72,
+        "shape": "[source_account:upto-session.resume_creation(0)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 204,
+        "shape": "[contract_address:upto-session.resume_creation(0)]"
+      }
+    },
+    "set_asset_exposure_ceiling": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 144,
+        "shape": "[source_account:upto-session.set_asset_exposure_ceiling(2)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 276,
+        "shape": "[contract_address:upto-session.set_asset_exposure_ceiling(2)]"
+      }
+    },
+    "set_asset_max_session_amount": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 144,
+        "shape": "[source_account:upto-session.set_asset_max_session_amount(2)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 276,
+        "shape": "[contract_address:upto-session.set_asset_max_session_amount(2)]"
+      }
+    },
+    "set_buyer_exposure_ceiling": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 144,
+        "shape": "[source_account:upto-session.set_buyer_exposure_ceiling(2)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 276,
+        "shape": "[contract_address:upto-session.set_buyer_exposure_ceiling(2)]"
+      }
+    },
+    "set_max_buyer_open_sessions": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 92,
+        "shape": "[source_account:upto-session.set_max_buyer_open_sessions(1)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 224,
+        "shape": "[contract_address:upto-session.set_max_buyer_open_sessions(1)]"
+      }
+    },
+    "set_max_seller_open_sessions": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 92,
+        "shape": "[source_account:upto-session.set_max_seller_open_sessions(1)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 224,
+        "shape": "[contract_address:upto-session.set_max_seller_open_sessions(1)]"
+      }
+    },
+    "set_seller_exposure_ceiling": {
+      "category": "administration",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 144,
+        "shape": "[source_account:upto-session.set_seller_exposure_ceiling(2)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 276,
+        "shape": "[contract_address:upto-session.set_seller_exposure_ceiling(2)]"
+      }
+    },
+    "settle": {
+      "category": "settle",
+      "account": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 164,
+        "shape": "[source_account:upto-session.settle(3)]"
+      },
+      "contract": {
+        "entry_count": 1,
+        "invocation_count": 1,
+        "max_depth": 1,
+        "encoded_bytes": 296,
+        "shape": "[contract_address:upto-session.settle(3)]"
+      }
+    }
+  }
+}

@@ -1,6 +1,5 @@
 extern crate std;
 
-use std::vec;
 use crate::*;
 use std::vec;
 use proptest::{
@@ -165,7 +164,7 @@ fn create_session(
     contract: &Address,
     input: CreateInput<'_>,
 ) -> BytesN<32> {
-    let idempotency_key = input.resource_hash.clone();
+    let _idempotency_key = input.resource_hash.clone();
     let idempotency_key = super::unique_idempotency_key(env);
     client
         .mock_auths(&[MockAuth {
@@ -734,7 +733,15 @@ fn run_arbitrary_lifecycle_sequence(ops: &[PropLifecycleOp]) {
                             }],
                         },
                     }])
-                    .try_create_session(&caller, s, a, &amount, &expires_at, &resource_hash);
+                    .try_create_session(
+                        &caller,
+                        s,
+                        a,
+                        &amount,
+                        &expires_at,
+                        &resource_hash,
+                        &super::unique_idempotency_key(&env),
+                    );
 
                 if let Ok(Ok(sid)) = res {
                     sessions.push(sid);
